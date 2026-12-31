@@ -1,29 +1,30 @@
-# Cel-gym
+# Cel-gym v1.0.0
 
-Aplicación personal offline-first para entrenar en **casa** y en el **gimnasio**, sin suscripciones ni cuentas externas. Funciona en navegador (PC) y se empaqueta como `.apk` nativo de Android mediante Capacitor y GitHub Actions.
+Aplicación personal 100 % offline-first para entrenar en **casa** y en el **gimnasio**, sin suscripciones ni cuentas externas. Funciona en navegador (PC) y se empaqueta como `.apk` nativo de Android mediante Capacitor y GitHub Actions.
+
+## Funcionalidades incluidas (v1.0.0)
+
+- **Catálogo offline de 299 ejercicios en español:** 263 con fotos inicio/fin reales comprimidas (`6.35 MB` totales), 124 listos para Casa (peso corporal + esterilla + 45 con bandas elásticas), ejecución paso a paso, respiración, errores frecuentes, consejos técnicos, mapa muscular SVG frontal/posterior interactivo, acceso opcional a YouTube y creador de ejercicios propios.
+- **Entornos Casa ↔ Gimnasio + sustitución inteligente:** perfiles editables por dispositivo y motor de sustitución en vivo por grupo muscular, patrón de movimiento y equipo disponible.
+- **Rutinas y constancia:** 8 plantillas iniciales editables (4 Gimnasio, 4 Casa), constructor de rutinas con superseries y descansos por ejercicio, rotación flexible en `Hoy`, entrenamiento libre y compartir/importar rutinas individuales JSON (ideal para compartir rutinas con tu hermano sin mezclar historiales).
+- **Entrenamiento en vivo:** última marca clicable para rellenar rápido, tipos de serie (`W` calentamiento, normal, `F` al fallo), cronómetro integrado para isométricos/planchas, temporizador de descanso automático con vibración háptica y notificaciones locales Android (`-15s / +15s / Saltar`), auto-guardado de sesión en curso y resumen con detección automática de récords personales (PRs).
+- **Progreso y métricas:** KPIs, mapa de calor de 22 semanas, mapa anatómico de carga muscular semanal, gráficas interactivas (peso máximo, 1RM Epley, volumen, reps y duración), historial detallado exportable a **CSV**, seguimiento opcional de peso/medidas corporales y copias de seguridad completas en **JSON**.
 
 ## Uso para ti y tu hermano
 
-Cada móvil mantiene sus propios datos, rutinas, historial y perfil de equipamiento en `IndexedDB` local:
+Cada móvil guarda su propio perfil, nombre, equipamiento e historial en `IndexedDB` local:
 
-- **Opción A (acceso directo a actualizaciones):** añade la cuenta de GitHub de tu hermano en *Settings → Collaborators* de este repositorio privado para que pueda descargar cada nueva versión desde la pestaña **Releases**.
-- **Opción B (envío manual):** descarga el `.apk` desde **Releases** y envíaselo directamente.
-- **Actualizar sin perder datos:** todas las versiones oficiales de Release se firman con la misma clave (`keystore` guardada en GitHub Secrets), por lo que al instalar un `.apk` nuevo se actualiza encima del anterior conservando tus datos locales.
+- **Actualizaciones automáticas:** añade a tu hermano en *Settings → Collaborators* del repositorio privado para descargar nuevos `.apk` desde **Releases**, o envíale directamente el archivo `.apk`.
+- **Actualizar sin perder datos:** todos los Releases se firman con la misma keystore persistente en GitHub Secrets (`PKCS12`), por lo que cada nueva versión se instala encima conservando el historial.
+- **Compartir rutinas:** en la pestaña `Rutinas`, usa el icono de compartir para exportar una rutina individual en JSON e importarla en el otro móvil.
 
-## Desarrollo en PC (Windows)
+## Desarrollo y pruebas en PC (Windows)
 
 ```powershell
 npm install
-npm run dev
+npm run dev       # Servidor local (http://localhost:5173)
+npm run build     # Verificación TypeScript + bundle de producción
+npm test          # Suite automatizada (integridad de catálogo, imágenes, PRs, sustituciones)
 ```
 
-Abre la URL local que muestre Vite (normalmente `http://localhost:5173`).
-
-## Generación automática de `.apk`
-
-El workflow [.github/workflows/build-android-apk.yml](.github/workflows/build-android-apk.yml) compila el proyecto web, sincroniza Capacitor Android y genera el `.apk` automáticamente en los runners gratuitos de GitHub:
-
-- En cada `push` a `main` o ejecución manual (`workflow_dispatch`): genera el `.apk` como **Artifact** descargable.
-- Al crear una etiqueta `v*` (ej. `v0.1.0`) o activar la publicación de Release en `workflow_dispatch`: publica un **GitHub Release** con el archivo `Cel-gym-<version>.apk` listo para instalar en Android.
-
-Consulta la especificación completa y hoja de ruta en [SPEC.md](SPEC.md).
+Consulta la especificación técnica completa en [SPEC.md](SPEC.md).

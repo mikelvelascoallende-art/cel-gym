@@ -1,29 +1,91 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { ActiveWorkoutView } from './components/ActiveWorkoutView';
 import { Layout, type TabId } from './components/Layout';
-import { db, ensureSettings, updateSettings } from './db/database';
+import { WorkoutSummaryModal } from './components/WorkoutSummaryModal';
+import { mergeExercises } from './data/exercises';
+import {
+  type ActiveWorkoutDraft,
+  clearActiveWorkoutDraft,
+  db,
+  deleteBodyMetric,
+  deleteCustomExercise,
+  deleteRoutine,
+  deleteSession,
+  ensureDefaultRoutines,
+  ensureSettings,
+  loadActiveWorkoutDraft,
+  saveActiveWorkoutDraft,
+  saveBodyMetric,
+  saveCustomExercise,
+  saveRoutine,
+  saveSession,
+  updateSettings,
+} from './db/database';
 import { ExercisesPage } from './pages/ExercisesPage';
-import { ProgressPage } from './pages/ProgressPage';
 import { RoutinesPage } from './pages/RoutinesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TodayPage } from './pages/TodayPage';
-import type { EnvironmentType, UserSettings } from './types/models';
-import { syncNativeStatusBar, triggerHapticTap } from './utils/native';
+
+const ProgressPage = lazy(() => import('./pages/ProgressPage'));
+import type {
+  BodyMetricEntry,
+  EnvironmentType,
+  Exercise,
+  Routine,
+  SetEntry,
+  UserSettings,
+  WorkoutExerciseLog,
+  WorkoutSession,
+} from './types/models';
+import { syncNativeStatusBar, triggerHapticSuccess, triggerHapticTap } from './utils/native';
+import {
+  detectAndMarkSessionPRs,
+  type DetectedPR,
+  getPreviousExercisePerformance,
+} from './utils/stats';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('today');
   const [settings, setSettings] = useState<UserSettings | null>(null);
-  const [totalSessions, setTotalSessions] = useState(0);
-  const [sessionsThisWeek, setSessionsThisWeek] = useState(0);
+  const [customExercises, setCustomExercises] = useState<Exercise[]>([]);
+  const [routines, setRoutines] = useState<Routine[]>([]);
+  const [sessions, setSessions] = useState<WorkoutSession[]>([]);
+  const [bodyMetrics, setBodyMetrics] = useState<BodyMetricEntry[]>([]);
+
+  const [activeDraft, setActiveDraft] = useState<ActiveWorkoutDraft | null>(() =>
+    loadActiveWorkoutDraft(),
+  );
+  const [workoutViewOpen, setWorkoutViewOpen] = useState(false);
+  const [pendingSummary, setPendingSummary] = useState<{
+    session: WorkoutSession;
+    prs: DetectedPR[];
+  } | null>(null);
+
+  const allExercises = useMemo(
+    () => mergeExercises(customExercises),
+    [customExercises],
+  );
+
+  const exercisesById = useMemo(
+    () => new Map(allExercises.map((e) => [e.id, e])),
+    [allExercises],
+  );
 
   const loadAppState = useCallback(async () => {
-    const loadedSettings = await ensureSettings();
-    const allSessions = await db.sessions.toArray();
-    const startOfWeek = getStartOfIsoWeek(new Date());
-    const weekly = allSessions.filter((s) => new Date(s.startedAt) >= startOfWeek).length;
+    const [loadedSettings, loadedRoutines, loadedCustom, loadedSessions, loadedBody] =
+      await Promise.all([
+        ensureSettings(),
+        ensureDefaultRoutines(),
+        db.exercises.toArray(),
+        db.sessions.toArray(),
+        db.bodyMetrics.toArray(),
+      ]);
 
     setSettings(loadedSettings);
-    setTotalSessions(allSessions.length);
-    setSessionsThisWeek(weekly);
+    setRoutines(loadedRoutines);
+    setCustomExercises(loadedCustom);
+    setSessions(loadedSessions);
+    setBodyMetrics(loadedBody);
   }, []);
 
   useEffect(() => {
@@ -45,6 +107,28 @@ export function App() {
     void syncNativeStatusBar(settings.theme);
   }, [settings]);
 
+  const handleDraftChange = useCallback(
+    (updater: ActiveWorkoutDraft | ((prev: ActiveWorkoutDraft) => ActiveWorkoutDraft)) => {
+      setActiveDraft((prev) => {
+        const next =
+          typeof updater === 'function'
+            ? prev
+              ? updater(prev)
+              : null
+            : updater;
+        if (next) {
+          saveActiveWorkoutDraft(next);
+        }
+        return next;
+      });
+    },
+    [],
+  );
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [activeTab, workoutViewOpen]);
+
   const handleUpdateSettings = async (patch: Partial<Omit<UserSettings, 'id'>>) => {
     const updated = await updateSettings(patch);
     setSettings(updated);
@@ -56,6 +140,132 @@ export function App() {
     await handleUpdateSettings({ activeEnvironment: env });
   };
 
+  const startRoutineWorkout = (routine: Routine) => {
+    if (!settings) return;
+    if (activeDraft) {
+      if (
+        !window.confirm(
+          'Ya tienes un entrenamiento en curso. ¿Quieres descartarlo e iniciar esta rutina?',
+        )
+      ) {
+        setWorkoutViewOpen(true);
+        return;
+      }
+    }
+
+    const env: EnvironmentType =
+      routine.environment === 'both' ? settings.activeEnvironment : routine.environment;
+
+    const restMap: Record<string, number> = {};
+    const exerciseLogs: WorkoutExerciseLog[] = routine.exercises.map((item, idx) => {
+      const meta = exercisesById.get(item.exerciseId);
+      const prevSets = getPreviousExercisePerformance(item.exerciseId, sessions);
+      const logId = `wl-${Date.now()}-${idx}`;
+      restMap[logId] = item.restSeconds ?? settings.defaultRestSeconds;
+
+      const sets: SetEntry[] = Array.from({ length: Math.max(1, item.targetSets) }, (_, sIdx) => ({
+        id: `st-${Date.now()}-${idx}-${sIdx}`,
+        type: 'normal',
+        weightKg: prevSets[sIdx]?.weightKg ?? null,
+        reps: prevSets[sIdx]?.reps ?? null,
+        durationSec:
+          prevSets[sIdx]?.durationSec ?? item.targetDurationSec ?? null,
+        distanceKm: prevSets[sIdx]?.distanceKm ?? null,
+        completed: false,
+      }));
+
+      return {
+        id: logId,
+        exerciseId: item.exerciseId,
+        exerciseNameSnapshot: meta?.name ?? item.exerciseId,
+        supersetGroup: item.supersetGroup ?? null,
+        notes: item.notes,
+        sets,
+      };
+    });
+
+    const draft: ActiveWorkoutDraft = {
+      session: {
+        id: `ws-${Date.now()}`,
+        routineId: routine.id,
+        routineName: routine.name,
+        environment: env,
+        startedAt: new Date().toISOString(),
+        finishedAt: null,
+        durationSec: 0,
+        exercises: exerciseLogs,
+      },
+      restSecondsByExerciseLogId: restMap,
+      restEndsAtMs: null,
+      restTotalSec: 0,
+      restExerciseName: '',
+    };
+
+    handleDraftChange(draft);
+    setWorkoutViewOpen(true);
+  };
+
+  const startFreeWorkout = () => {
+    if (!settings) return;
+    if (activeDraft) {
+      if (
+        !window.confirm(
+          'Ya tienes un entrenamiento en curso. ¿Quieres descartarlo e iniciar una sesión libre?',
+        )
+      ) {
+        setWorkoutViewOpen(true);
+        return;
+      }
+    }
+
+    const draft: ActiveWorkoutDraft = {
+      session: {
+        id: `ws-${Date.now()}`,
+        routineId: null,
+        routineName: `Sesión libre (${settings.activeEnvironment === 'home' ? 'Casa' : 'Gimnasio'})`,
+        environment: settings.activeEnvironment,
+        startedAt: new Date().toISOString(),
+        finishedAt: null,
+        durationSec: 0,
+        exercises: [],
+      },
+      restSecondsByExerciseLogId: {},
+      restEndsAtMs: null,
+      restTotalSec: 0,
+      restExerciseName: '',
+    };
+
+    handleDraftChange(draft);
+    setWorkoutViewOpen(true);
+  };
+
+  const handleFinishWorkout = (completedSession: WorkoutSession) => {
+    const { sessionWithPRs, prs } = detectAndMarkSessionPRs(
+      completedSession,
+      sessions,
+      exercisesById,
+    );
+    setPendingSummary({ session: sessionWithPRs, prs });
+  };
+
+  const handleConfirmSaveWorkout = async (finalSession: WorkoutSession) => {
+    await saveSession(finalSession);
+    clearActiveWorkoutDraft();
+    setActiveDraft(null);
+    setWorkoutViewOpen(false);
+    setPendingSummary(null);
+    await triggerHapticSuccess(settings?.hapticsEnabled ?? true);
+    await loadAppState();
+    setActiveTab('progress');
+  };
+
+  const handleDiscardWorkout = () => {
+    clearActiveWorkoutDraft();
+    setActiveDraft(null);
+    setWorkoutViewOpen(false);
+    setPendingSummary(null);
+  };
+
   if (!settings) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-slate-950 text-slate-300">
@@ -64,6 +274,32 @@ export function App() {
           <p className="mt-3 text-xs tracking-wide text-slate-400">Cargando Cel-gym...</p>
         </div>
       </div>
+    );
+  }
+
+  // Fullscreen Active Workout View
+  if (workoutViewOpen && activeDraft) {
+    return (
+      <>
+        <ActiveWorkoutView
+          draft={activeDraft}
+          settings={settings}
+          allExercises={allExercises}
+          priorSessions={sessions}
+          onChangeDraft={handleDraftChange}
+          onMinimize={() => setWorkoutViewOpen(false)}
+          onFinish={handleFinishWorkout}
+          onDiscard={handleDiscardWorkout}
+        />
+        {pendingSummary && (
+          <WorkoutSummaryModal
+            session={pendingSummary.session}
+            prs={pendingSummary.prs}
+            onConfirmSave={handleConfirmSaveWorkout}
+            onCancelBack={() => setPendingSummary(null)}
+          />
+        )}
+      </>
     );
   }
 
@@ -80,31 +316,90 @@ export function App() {
       {activeTab === 'today' && (
         <TodayPage
           settings={settings}
-          sessionCountThisWeek={sessionsThisWeek}
+          routines={routines}
+          sessions={sessions}
+          allExercises={allExercises}
+          hasActiveDraft={Boolean(activeDraft)}
+          activeDraftName={activeDraft?.session.routineName}
+          onResumeDraft={() => setWorkoutViewOpen(true)}
+          onStartRoutine={startRoutineWorkout}
+          onStartFreeWorkout={startFreeWorkout}
           onNavigate={setActiveTab}
         />
       )}
-      {activeTab === 'routines' && <RoutinesPage settings={settings} />}
-      {activeTab === 'exercises' && <ExercisesPage settings={settings} />}
-      {activeTab === 'progress' && <ProgressPage totalSessions={totalSessions} />}
+
+      {activeTab === 'routines' && (
+        <RoutinesPage
+          settings={settings}
+          routines={routines}
+          allExercises={allExercises}
+          onSaveRoutine={async (r) => {
+            await saveRoutine(r);
+            await loadAppState();
+          }}
+          onDeleteRoutine={async (id) => {
+            await deleteRoutine(id);
+            await loadAppState();
+          }}
+          onStartRoutine={startRoutineWorkout}
+          onStartFreeWorkout={startFreeWorkout}
+        />
+      )}
+
+      {activeTab === 'exercises' && (
+        <ExercisesPage
+          settings={settings}
+          allExercises={allExercises}
+          onSaveCustomExercise={async (ex) => {
+            await saveCustomExercise(ex);
+            await loadAppState();
+          }}
+          onDeleteCustomExercise={async (id) => {
+            await deleteCustomExercise(id);
+            await loadAppState();
+          }}
+        />
+      )}
+
+      {activeTab === 'progress' && (
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center py-16 text-xs text-slate-400">
+              Cargando estadísticas...
+            </div>
+          }
+        >
+          <ProgressPage
+            settings={settings}
+            sessions={sessions}
+            allExercises={allExercises}
+            bodyMetrics={bodyMetrics}
+            onDeleteSession={async (id) => {
+              await deleteSession(id);
+              await loadAppState();
+            }}
+            onSaveBodyMetric={async (entry) => {
+              await saveBodyMetric(entry);
+              await loadAppState();
+            }}
+            onDeleteBodyMetric={async (id) => {
+              await deleteBodyMetric(id);
+              await loadAppState();
+            }}
+          />
+        </Suspense>
+      )}
+
       {activeTab === 'settings' && (
         <SettingsPage
           settings={settings}
+          sessions={sessions}
           onUpdateSettings={handleUpdateSettings}
-          onBackupRestored={loadAppState}
+          onReloadAll={loadAppState}
         />
       )}
     </Layout>
   );
-}
-
-function getStartOfIsoWeek(date: Date): Date {
-  const copy = new Date(date);
-  const day = copy.getDay();
-  const diff = (day === 0 ? -6 : 1) - day;
-  copy.setDate(copy.getDate() + diff);
-  copy.setHours(0, 0, 0, 0);
-  return copy;
 }
 
 export default App;

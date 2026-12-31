@@ -3,6 +3,7 @@ import {
   Check,
   Download,
   Dumbbell,
+  FileSpreadsheet,
   Home,
   Moon,
   RotateCcw,
@@ -17,25 +18,38 @@ import {
   DEFAULT_HOME_EQUIPMENT,
   EQUIPMENT_CATALOG,
 } from '../data/equipment';
-import { buildBackupPayload, restoreBackupPayload } from '../db/database';
-import type { BackupPayload, EquipmentId, UserSettings } from '../types/models';
+import {
+  buildBackupPayload,
+  restoreBackupPayload,
+  restoreDefaultTemplates,
+} from '../db/database';
+import type {
+  BackupPayload,
+  EquipmentId,
+  UserSettings,
+  WorkoutSession,
+} from '../types/models';
 import {
   exportJsonBackup,
   isNativeAndroid,
   triggerHapticSuccess,
   triggerHapticTap,
 } from '../utils/native';
+import { exportCsvFile } from '../utils/routineShare';
+import { exportSessionsToCsv, formatIsoDateLocal } from '../utils/stats';
 
 interface SettingsPageProps {
   settings: UserSettings;
+  sessions: WorkoutSession[];
   onUpdateSettings: (patch: Partial<Omit<UserSettings, 'id'>>) => Promise<void>;
-  onBackupRestored: () => Promise<void>;
+  onReloadAll: () => Promise<void>;
 }
 
 export function SettingsPage({
   settings,
+  sessions,
   onUpdateSettings,
-  onBackupRestored,
+  onReloadAll,
 }: SettingsPageProps) {
   const [nameInput, setNameInput] = useState(settings.userName);
   const [equipmentTab, setEquipmentTab] = useState<'home' | 'gym'>('home');
@@ -65,7 +79,7 @@ export function SettingsPage({
   };
 
   const handleToggleEquipment = async (id: EquipmentId) => {
-    if (id === 'bodyweight') return; // Base siempre disponible
+    if (id === 'bodyweight') return;
     const exists = selectedEquipment.includes(id);
     const nextList = exists
       ? selectedEquipment.filter((item) => item !== id)
@@ -88,6 +102,12 @@ export function SettingsPage({
     );
   };
 
+  const handleRestoreTemplates = async () => {
+    await restoreDefaultTemplates();
+    await onReloadAll();
+    showNotice('Plantillas iniciales de Casa y Gimnasio restauradas.');
+  };
+
   const handleExportBackup = async () => {
     try {
       const payload = await buildBackupPayload();
@@ -101,6 +121,17 @@ export function SettingsPage({
     }
   };
 
+  const handleExportCsv = async () => {
+    try {
+      const csv = exportSessionsToCsv(sessions);
+      const stamp = formatIsoDateLocal(new Date());
+      const result = await exportCsvFile(csv, `cel-gym-historial-${stamp}.csv`);
+      showNotice(result);
+    } catch (err) {
+      showError(err instanceof Error ? err.message : 'No se pudo exportar CSV.');
+    }
+  };
+
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -108,7 +139,7 @@ export function SettingsPage({
       const text = await file.text();
       const parsed = JSON.parse(text) as BackupPayload;
       await restoreBackupPayload(parsed);
-      await onBackupRestored();
+      await onReloadAll();
       await triggerHapticSuccess(settings.hapticsEnabled);
       showNotice(`Copia restaurada correctamente (${file.name}).`);
     } catch (err) {
@@ -129,7 +160,7 @@ export function SettingsPage({
       <div>
         <h2 className="text-xl font-bold tracking-tight">Ajustes</h2>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Configuración local de este dispositivo · 100% offline.
+          Configuración local independiente por dispositivo · 100% offline.
         </p>
       </div>
 
@@ -371,12 +402,12 @@ export function SettingsPage({
         </div>
       </section>
 
-      {/* Local Backup JSON */}
+      {/* Backups & Data */}
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70">
         <div>
-          <h3 className="text-sm font-semibold">Copia de seguridad local (JSON)</h3>
+          <h3 className="text-sm font-semibold">Copias de seguridad y datos</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Guarda tus datos o muévelos entre móvil y PC sin servidores externos.
+            Respalda o transfiere tus datos entre móvil y PC sin servidores externos.
           </p>
         </div>
 
@@ -405,6 +436,24 @@ export function SettingsPage({
             onChange={(e) => void handleImportFile(e)}
             className="hidden"
           />
+
+          <button
+            type="button"
+            onClick={() => void handleExportCsv()}
+            className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            Exportar historial CSV
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleRestoreTemplates()}
+            className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Restaurar plantillas Casa/Gym
+          </button>
         </div>
       </section>
 
@@ -414,7 +463,7 @@ export function SettingsPage({
           <Smartphone className="h-4 w-4" />
           Plataforma: {isNativeAndroid() ? 'Android APK (Capacitor)' : 'Navegador Web / PC'}
         </span>
-        <span className="font-mono">v0.1.0</span>
+        <span className="font-mono">v1.0.0</span>
       </section>
     </div>
   );

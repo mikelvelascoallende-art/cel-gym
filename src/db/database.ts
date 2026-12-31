@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { DEFAULT_GYM_EQUIPMENT, DEFAULT_HOME_EQUIPMENT } from '../data/equipment';
+import { DEFAULT_ROUTINES } from '../data/defaultRoutines';
 import type {
   BackupPayload,
   BodyMetricEntry,
@@ -10,6 +11,8 @@ import type {
 } from '../types/models';
 
 export const CURRENT_SCHEMA_VERSION = 1;
+const TEMPLATES_SEEDED_KEY = 'celgym_templates_seeded_v1';
+const ACTIVE_DRAFT_KEY = 'celgym_active_workout_draft_v1';
 
 export class CelGymDB extends Dexie {
   settings!: Table<UserSettings, string>;
@@ -51,12 +54,32 @@ export function createDefaultSettings(): UserSettings {
 
 export async function ensureSettings(): Promise<UserSettings> {
   const existing = await db.settings.get('default');
-  if (existing) {
-    return existing;
-  }
+  if (existing) return existing;
   const initial = createDefaultSettings();
   await db.settings.put(initial);
   return initial;
+}
+
+export async function ensureDefaultRoutines(): Promise<Routine[]> {
+  const count = await db.routines.count();
+  const alreadySeeded =
+    typeof localStorage !== 'undefined' && localStorage.getItem(TEMPLATES_SEEDED_KEY) === '1';
+
+  if (count === 0 && !alreadySeeded) {
+    await db.routines.bulkPut(DEFAULT_ROUTINES);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(TEMPLATES_SEEDED_KEY, '1');
+    }
+  }
+  return db.routines.toArray();
+}
+
+export async function restoreDefaultTemplates(): Promise<Routine[]> {
+  await db.routines.bulkPut(DEFAULT_ROUTINES);
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(TEMPLATES_SEEDED_KEY, '1');
+  }
+  return db.routines.toArray();
 }
 
 export async function updateSettings(
@@ -71,6 +94,81 @@ export async function updateSettings(
   };
   await db.settings.put(next);
   return next;
+}
+
+export async function saveCustomExercise(exercise: Exercise): Promise<void> {
+  await db.exercises.put({
+    ...exercise,
+    isCustom: true,
+    createdAt: exercise.createdAt ?? new Date().toISOString(),
+  });
+}
+
+export async function deleteCustomExercise(id: string): Promise<void> {
+  await db.exercises.delete(id);
+}
+
+export async function saveRoutine(routine: Routine): Promise<void> {
+  await db.routines.put({
+    ...routine,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function deleteRoutine(id: string): Promise<void> {
+  await db.routines.delete(id);
+}
+
+export async function saveSession(session: WorkoutSession): Promise<void> {
+  await db.sessions.put(session);
+}
+
+export async function deleteSession(id: string): Promise<void> {
+  await db.sessions.delete(id);
+}
+
+export async function saveBodyMetric(entry: BodyMetricEntry): Promise<void> {
+  await db.bodyMetrics.put(entry);
+}
+
+export async function deleteBodyMetric(id: string): Promise<void> {
+  await db.bodyMetrics.delete(id);
+}
+
+export interface ActiveWorkoutDraft {
+  session: WorkoutSession;
+  restSecondsByExerciseLogId: Record<string, number>;
+  restEndsAtMs: number | null;
+  restTotalSec: number;
+  restExerciseName: string;
+}
+
+export function saveActiveWorkoutDraft(draft: ActiveWorkoutDraft): void {
+  try {
+    localStorage.setItem(ACTIVE_DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadActiveWorkoutDraft(): ActiveWorkoutDraft | null {
+  try {
+    const raw = localStorage.getItem(ACTIVE_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ActiveWorkoutDraft;
+    if (!parsed?.session?.id) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearActiveWorkoutDraft(): void {
+  try {
+    localStorage.removeItem(ACTIVE_DRAFT_KEY);
+  } catch {
+    // Ignore
+  }
 }
 
 export async function buildBackupPayload(): Promise<BackupPayload> {
@@ -132,4 +230,7 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
       }
     },
   );
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(TEMPLATES_SEEDED_KEY, '1');
+  }
 }

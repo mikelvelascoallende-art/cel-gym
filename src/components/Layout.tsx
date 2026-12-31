@@ -98,7 +98,7 @@ export function Layout({
           <p className="font-semibold text-slate-700 dark:text-slate-200">
             Perfil: {settings.userName}
           </p>
-          <p className="mt-0.5">v0.1.0 · Fase 1 (Base)</p>
+          <p className="mt-0.5">v1.0.0 · Offline</p>
         </div>
       </aside>
 

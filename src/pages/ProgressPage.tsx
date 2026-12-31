@@ -1,63 +1,861 @@
-import { Activity, Award, Calendar, Scale, TrendingUp } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import {
+  Activity,
+  Award,
+  Calendar,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Download,
+  Dumbbell,
+  Flame,
+  Plus,
+  Scale,
+  Trash2,
+  TrendingUp,
+} from 'lucide-react';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { MuscleMapSVG } from '../components/MuscleMapSVG';
+import { MUSCLE_LABELS } from '../data/equipment';
+import type {
+  BodyMetricEntry,
+  Exercise,
+  MuscleGroup,
+  UserSettings,
+  WorkoutSession,
+} from '../types/models';
+import { exportCsvFile } from '../utils/routineShare';
+import {
+  computeExerciseHistory,
+  computeHeatmapDays,
+  computeSessionCompletedSets,
+  computeSessionVolume,
+  computeWeeklyMuscleSets,
+  computeWeeklyStreak,
+  exportSessionsToCsv,
+  formatDurationCompact,
+  formatIsoDateLocal,
+  formatSetSummary,
+} from '../utils/stats';
 
 interface ProgressPageProps {
-  totalSessions: number;
+  settings: UserSettings;
+  sessions: WorkoutSession[];
+  allExercises: Exercise[];
+  bodyMetrics: BodyMetricEntry[];
+  onDeleteSession: (id: string) => Promise<void>;
+  onSaveBodyMetric: (entry: BodyMetricEntry) => Promise<void>;
+  onDeleteBodyMetric: (id: string) => Promise<void>;
 }
 
-export function ProgressPage({ totalSessions }: ProgressPageProps) {
+type ProgressSubTab = 'overview' | 'exercises' | 'history' | 'body';
+type MetricChartKey = 'maxWeight' | 'estimated1RM' | 'volume' | 'maxReps' | 'maxDurationSec';
+
+export function ProgressPage({
+  settings,
+  sessions,
+  allExercises,
+  bodyMetrics,
+  onDeleteSession,
+  onSaveBodyMetric,
+  onDeleteBodyMetric,
+}: ProgressPageProps) {
+  const [subTab, setSubTab] = useState<ProgressSubTab>('overview');
+  const [selectedHeatmapDate, setSelectedHeatmapDate] = useState<string | null>(null);
+  const [historyEnvFilter, setHistoryEnvFilter] = useState<'all' | 'gym' | 'home'>('all');
+  const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
+  const [csvNotice, setCsvNotice] = useState<string | null>(null);
+
+  // Body metric form state
+  const [metricDate, setMetricDate] = useState(() => formatIsoDateLocal(new Date()));
+  const [weightInput, setWeightInput] = useState('');
+  const [waistInput, setWaistInput] = useState('');
+  const [chestInput, setChestInput] = useState('');
+  const [armInput, setArmInput] = useState('');
+  const [thighInput, setThighInput] = useState('');
+
+  const exercisesById = useMemo(
+    () => new Map(allExercises.map((e) => [e.id, e])),
+    [allExercises],
+  );
+
+  const completedSessions = useMemo(
+    () =>
+      [...sessions]
+        .filter((s) => Boolean(s.finishedAt))
+        .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()),
+    [sessions],
+  );
+
+  const kpis = useMemo(() => {
+    let totalVolume = 0;
+    let totalPRs = 0;
+    for (const s of completedSessions) {
+      totalVolume += computeSessionVolume(s);
+      for (const ex of s.exercises) {
+        totalPRs += ex.sets.filter((st) => st.isPR).length;
+      }
+    }
+    const streak = computeWeeklyStreak(completedSessions, settings.weeklyGoalDays);
+    return { totalVolume, totalPRs, streak };
+  }, [completedSessions, settings.weeklyGoalDays]);
+
+  const heatmapDays = useMemo(
+    () => computeHeatmapDays(completedSessions, 22),
+    [completedSessions],
+  );
+
+  const weeklyMuscles = useMemo(
+    () => computeWeeklyMuscleSets(completedSessions, exercisesById, 7),
+    [completedSessions, exercisesById],
+  );
+
+  const sortedMuscleBars = useMemo(() => {
+    return (Object.entries(weeklyMuscles) as [MuscleGroup, number][])
+      .filter(([, sets]) => sets > 0)
+      .sort((a, b) => b[1] - a[1]);
+  }, [weeklyMuscles]);
+
+  // Trained exercises ordered by session frequency
+  const trainedExercises = useMemo(() => {
+    const counts = new Map<string, { id: string; name: string; count: number }>();
+    for (const s of completedSessions) {
+      for (const ex of s.exercises) {
+        if (!ex.sets.some((st) => st.completed)) continue;
+        const curr = counts.get(ex.exerciseId);
+        if (curr) {
+          curr.count++;
+        } else {
+          counts.set(ex.exerciseId, {
+            id: ex.exerciseId,
+            name: exercisesById.get(ex.exerciseId)?.name ?? ex.exerciseNameSnapshot,
+            count: 1,
+          });
+        }
+      }
+    }
+    return Array.from(counts.values()).sort((a, b) => b.count - a.count);
+  }, [completedSessions, exercisesById]);
+
+  const [selectedExerciseId, setSelectedExerciseId] = useState<string>('');
+  const effectiveExerciseId =
+    selectedExerciseId && trainedExercises.some((e) => e.id === selectedExerciseId)
+      ? selectedExerciseId
+      : trainedExercises[0]?.id ?? '';
+
+  const [chartMetric, setChartMetric] = useState<MetricChartKey>('estimated1RM');
+
+  const exerciseHistory = useMemo(
+    () =>
+      effectiveExerciseId
+        ? computeExerciseHistory(effectiveExerciseId, completedSessions)
+        : [],
+    [effectiveExerciseId, completedSessions],
+  );
+
+  const filteredHistorySessions = useMemo(() => {
+    return completedSessions.filter(
+      (s) => historyEnvFilter === 'all' || s.environment === historyEnvFilter,
+    );
+  }, [completedSessions, historyEnvFilter]);
+
+  const sortedBodyMetrics = useMemo(
+    () => [...bodyMetrics].sort((a, b) => a.date.localeCompare(b.date)),
+    [bodyMetrics],
+  );
+
+  const weightChartData = useMemo(
+    () =>
+      sortedBodyMetrics
+        .filter((m) => m.weightKg != null)
+        .map((m) => ({
+          date: m.date,
+          label: new Date(`${m.date}T12:00:00`).toLocaleDateString('es-ES', {
+            day: '2-digit',
+            month: 'short',
+          }),
+          weightKg: m.weightKg as number,
+        })),
+    [sortedBodyMetrics],
+  );
+
+  const handleExportCsv = async () => {
+    const csv = exportSessionsToCsv(completedSessions);
+    const stamp = formatIsoDateLocal(new Date());
+    const msg = await exportCsvFile(csv, `cel-gym-historial-${stamp}.csv`);
+    setCsvNotice(msg);
+  };
+
+  const handleSaveBody = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!weightInput && !waistInput && !chestInput && !armInput && !thighInput) return;
+    await onSaveBodyMetric({
+      id: `bm-${metricDate}-${Date.now()}`,
+      date: metricDate,
+      weightKg: weightInput ? Number(weightInput) : null,
+      waistCm: waistInput ? Number(waistInput) : null,
+      chestCm: chestInput ? Number(chestInput) : null,
+      armCm: armInput ? Number(armInput) : null,
+      thighCm: thighInput ? Number(thighInput) : null,
+    });
+    setWeightInput('');
+    setWaistInput('');
+    setChestInput('');
+    setArmInput('');
+    setThighInput('');
+  };
+
+  const selectedDayInfo = selectedHeatmapDate
+    ? heatmapDays.find((d) => d.date === selectedHeatmapDate) ?? null
+    : null;
+
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="text-xl font-bold tracking-tight">Progreso y estadísticas</h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Panel completo sin límites ni suscripciones · Se poblará en Fase 3 y Fase 4.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile icon={Calendar} label="Sesiones" value={String(totalSessions)} />
-        <StatTile icon={Award} label="Récords (PR)" value="0" />
-        <StatTile icon={TrendingUp} label="Racha semanal" value="0 sem" />
-        <StatTile icon={Scale} label="Peso corporal" value="—" />
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/90 dark:bg-slate-900/70">
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <Activity className="h-4 w-4 text-emerald-500" />
-            <span>Mapa de calor anual y evolución por ejercicio</span>
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            En la Fase 4 verás aquí tu constancia anual por días, gráficas interactivas de peso máximo, 1RM estimado, volumen por sesión y tiempo máximo en isométricos.
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/90 dark:bg-slate-900/70">
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <Scale className="h-4 w-4 text-sky-500" />
-            <span>Equilibrio muscular y medidas opcionales</span>
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            Mapa anatómico semanal coloreado según tus series efectivas por grupo muscular, más seguimiento opcional de peso corporal y medidas exportables a CSV/JSON.
+      {/* Title + Sub-navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight">Progreso y estadísticas</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Historial ilimitado, PRs, volumen muscular y métricas corporales
           </p>
         </div>
       </div>
+
+      {/* Subtabs */}
+      <div className="grid grid-cols-4 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-900">
+        {(
+          [
+            ['overview', 'Resumen'],
+            ['exercises', 'Gráficas'],
+            ['history', 'Historial'],
+            ['body', 'Cuerpo'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setSubTab(id)}
+            className={`min-h-9 rounded-xl text-xs font-bold transition ${
+              subTab === id
+                ? 'bg-white text-slate-950 shadow-sm dark:bg-slate-800 dark:text-white'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* ===================== OVERVIEW TAB ===================== */}
+      {subTab === 'overview' && (
+        <div className="space-y-5">
+          {/* KPIs */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatTile icon={Calendar} label="Sesiones" value={String(completedSessions.length)} />
+            <StatTile icon={Flame} label="Racha semanal" value={`${kpis.streak} sem`} />
+            <StatTile icon={Award} label="Récords (PR)" value={String(kpis.totalPRs)} />
+            <StatTile
+              icon={Dumbbell}
+              label="Volumen total"
+              value={
+                kpis.totalVolume >= 1000
+                  ? `${(kpis.totalVolume / 1000).toFixed(1)} t`
+                  : `${kpis.totalVolume} kg`
+              }
+            />
+          </div>
+
+          {/* Activity Heatmap (22 weeks) */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-bold">
+                <Activity className="h-4 w-4 text-emerald-500" />
+                <span>Constancia (últimas 22 semanas)</span>
+              </div>
+              <span className="text-[11px] text-slate-400">Pulsa un día</span>
+            </div>
+
+            <div className="overflow-x-auto pb-1">
+              <div
+                className="grid grid-flow-col grid-rows-7 gap-1"
+                style={{ width: 'max-content' }}
+              >
+                {heatmapDays.map((day) => {
+                  const active = selectedHeatmapDate === day.date;
+                  return (
+                    <button
+                      key={day.date}
+                      type="button"
+                      title={`${day.date}: ${day.count} entreno(s)`}
+                      onClick={() =>
+                        setSelectedHeatmapDate((curr) => (curr === day.date ? null : day.date))
+                      }
+                      className={`h-3.5 w-3.5 rounded-[3px] transition ${
+                        day.count === 0
+                          ? 'bg-slate-200 dark:bg-slate-800'
+                          : day.count === 1
+                            ? 'bg-emerald-500'
+                            : 'bg-emerald-300'
+                      } ${active ? 'ring-2 ring-sky-400 ring-offset-1 dark:ring-offset-slate-950' : ''}`}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+
+            {selectedDayInfo && (
+              <div className="mt-3 rounded-xl bg-slate-100 p-3 text-xs dark:bg-slate-950">
+                <p className="font-bold">{selectedDayInfo.date}</p>
+                {selectedDayInfo.sessions.length === 0 ? (
+                  <p className="mt-0.5 text-slate-500">Día de descanso.</p>
+                ) : (
+                  <ul className="mt-1 space-y-1">
+                    {selectedDayInfo.sessions.map((s) => (
+                      <li key={s.id} className="flex justify-between">
+                        <span>{s.routineName}</span>
+                        <span className="text-slate-400 tabular-nums">
+                          {formatDurationCompact(s.durationSec)} ·{' '}
+                          {computeSessionCompletedSets(s)} series
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* Weekly Muscle Heatmap + Bars */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-bold">
+                <TrendingUp className="h-4 w-4 text-emerald-500" />
+                <span>Carga muscular semanal (últimos 7 días)</span>
+              </div>
+              <span className="text-[11px] text-slate-400">Series efectivas</span>
+            </div>
+
+            <div className="grid items-center gap-5 md:grid-cols-2">
+              <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950/60">
+                <MuscleMapSVG mode="heatmap" muscleIntensity={weeklyMuscles} />
+              </div>
+
+              <div className="space-y-2.5">
+                {sortedMuscleBars.length === 0 ? (
+                  <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    Completa tu primer entrenamiento para ver la distribución semanal de series por grupo muscular y detectar zonas poco trabajadas.
+                  </p>
+                ) : (
+                  sortedMuscleBars.slice(0, 10).map(([muscle, sets]) => {
+                    const pct = Math.min(100, Math.round((sets / 16) * 100));
+                    return (
+                      <div key={muscle} className="space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <span className="font-medium">{MUSCLE_LABELS[muscle]}</span>
+                          <span className="font-bold tabular-nums">{sets} series</span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                          <div
+                            className={`h-full rounded-full ${
+                              sets >= 15
+                                ? 'bg-amber-500'
+                                : sets >= 6
+                                  ? 'bg-emerald-500'
+                                  : 'bg-sky-500'
+                            }`}
+                            style={{ width: `${Math.max(6, pct)}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ===================== EXERCISES CHARTS TAB ===================== */}
+      {subTab === 'exercises' && (
+        <div className="space-y-4">
+          {trainedExercises.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400">
+              Registra al menos un entrenamiento para desbloquear tus gráficas de evolución por ejercicio (peso máximo, 1RM estimado, volumen, reps y tiempo).
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-500">
+                    Ejercicio entrenado
+                  </label>
+                  <select
+                    value={effectiveExerciseId}
+                    onChange={(e) => setSelectedExerciseId(e.target.value)}
+                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    {trainedExercises.map((ex) => (
+                      <option key={ex.id} value={ex.id}>
+                        {ex.name} ({ex.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-500">
+                    Métrica a graficar
+                  </label>
+                  <select
+                    value={chartMetric}
+                    onChange={(e) => setChartMetric(e.target.value as MetricChartKey)}
+                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <option value="estimated1RM">1RM estimado (kg)</option>
+                    <option value="maxWeight">Peso máximo (kg)</option>
+                    <option value="volume">Volumen por sesión (kg)</option>
+                    <option value="maxReps">Repeticiones máximas</option>
+                    <option value="maxDurationSec">Duración máxima (seg)</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Exercise PR summary */}
+              {exerciseHistory.length > 0 && (
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <MiniKpi
+                    label="Peso máx"
+                    value={`${Math.max(...exerciseHistory.map((p) => p.maxWeight))} kg`}
+                  />
+                  <MiniKpi
+                    label="Mejor 1RM est."
+                    value={`${Math.max(...exerciseHistory.map((p) => p.estimated1RM))} kg`}
+                  />
+                  <MiniKpi
+                    label="Volumen máx"
+                    value={`${Math.max(...exerciseHistory.map((p) => p.volume)).toLocaleString('es-ES')} kg`}
+                  />
+                  <MiniKpi
+                    label="Reps máx"
+                    value={String(Math.max(...exerciseHistory.map((p) => p.maxReps)))}
+                  />
+                </div>
+              )}
+
+              {/* Area Chart */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70">
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                      data={exerciseHistory}
+                      margin={{ top: 10, right: 12, left: -12, bottom: 0 }}
+                    >
+                      <defs>
+                        <linearGradient id="celgymArea" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
+                          <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.15} />
+                      <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                      <YAxis tick={{ fontSize: 11 }} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#0f172a',
+                          borderColor: '#1e293b',
+                          borderRadius: '12px',
+                          fontSize: '12px',
+                          color: '#f8fafc',
+                        }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey={chartMetric}
+                        stroke="#10b981"
+                        strokeWidth={2.5}
+                        fill="url(#celgymArea)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* ===================== HISTORY TAB ===================== */}
+      {subTab === 'history' && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-xl bg-slate-200/70 p-1 dark:bg-slate-900">
+              {(
+                [
+                  ['all', 'Todos'],
+                  ['gym', 'Gimnasio'],
+                  ['home', 'Casa'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setHistoryEnvFilter(id)}
+                  className={`rounded-lg px-3 py-1 text-xs font-semibold ${
+                    historyEnvFilter === id
+                      ? 'bg-white text-slate-950 shadow-sm dark:bg-slate-800 dark:text-white'
+                      : 'text-slate-500'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {completedSessions.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void handleExportCsv()}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Exportar CSV
+              </button>
+            )}
+          </div>
+
+          {csvNotice && (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+              {csvNotice}
+            </div>
+          )}
+
+          {filteredHistorySessions.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900/70">
+              Aún no hay entrenamientos guardados en este filtro.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {filteredHistorySessions.map((s) => {
+                const expanded = expandedSessionId === s.id;
+                const vol = computeSessionVolume(s);
+                const sets = computeSessionCompletedSets(s);
+                const prs = s.exercises.reduce(
+                  (acc, ex) => acc + ex.sets.filter((st) => st.isPR).length,
+                  0,
+                );
+                return (
+                  <article
+                    key={s.id}
+                    className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800/90 dark:bg-slate-900/70"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setExpandedSessionId(expanded ? null : s.id)}
+                      className="flex w-full items-center justify-between gap-3 p-4 text-left"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              s.environment === 'home'
+                                ? 'bg-sky-500/15 text-sky-600 dark:text-sky-300'
+                                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            }`}
+                          >
+                            {s.environment === 'home' ? 'Casa' : 'Gimnasio'}
+                          </span>
+                          <h3 className="truncate text-sm font-bold">{s.routineName}</h3>
+                          {prs > 0 && (
+                            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-300">
+                              {prs} PR
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                          <span>
+                            {new Date(s.startedAt).toLocaleDateString('es-ES', {
+                              weekday: 'short',
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {formatDurationCompact(s.durationSec)}
+                          </span>
+                          <span>{sets} series</span>
+                          {vol > 0 && <span>{vol.toLocaleString('es-ES')} kg</span>}
+                        </p>
+                      </div>
+                      {expanded ? (
+                        <ChevronUp className="h-4 w-4 text-slate-400" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 text-slate-400" />
+                      )}
+                    </button>
+
+                    {expanded && (
+                      <div className="space-y-3 border-t border-slate-100 px-4 pt-3 pb-4 text-xs dark:border-slate-800">
+                        {s.notes && (
+                          <p className="rounded-xl bg-slate-100 p-2.5 text-slate-600 dark:bg-slate-950 dark:text-slate-300">
+                            {s.notes}
+                          </p>
+                        )}
+                        {s.exercises.map((ex) => {
+                          const meta = exercisesById.get(ex.exerciseId);
+                          const track = meta?.trackingType ?? 'weight_reps';
+                          const doneSets = ex.sets.filter((st) => st.completed);
+                          if (doneSets.length === 0) return null;
+                          return (
+                            <div key={ex.id}>
+                              <p className="font-semibold text-slate-800 dark:text-slate-200">
+                                {ex.exerciseNameSnapshot}
+                              </p>
+                              <div className="mt-1 flex flex-wrap gap-1.5">
+                                {doneSets.map((st, idx) => (
+                                  <span
+                                    key={st.id}
+                                    className={`rounded-lg px-2 py-1 text-[11px] tabular-nums ${
+                                      st.isPR
+                                        ? 'bg-amber-500/15 font-bold text-amber-700 dark:text-amber-300'
+                                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                                    }`}
+                                  >
+                                    #{idx + 1}: {formatSetSummary(st, track)}
+                                    {st.isPR ? ' ★' : ''}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+
+                        <div className="flex justify-end pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm('¿Eliminar este entrenamiento del historial?')) {
+                                void onDeleteSession(s.id);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-500/10"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Eliminar sesión
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ===================== BODY METRICS TAB (OPTIONAL) ===================== */}
+      {subTab === 'body' && (
+        <div className="space-y-4">
+          <form
+            onSubmit={(e) => void handleSaveBody(e)}
+            className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70"
+          >
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <Scale className="h-4 w-4 text-sky-500" />
+              <span>Registrar peso / medidas corporales (opcional)</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              <div>
+                <label className="text-[11px] text-slate-500">Fecha</label>
+                <input
+                  type="date"
+                  value={metricDate}
+                  onChange={(e) => setMetricDate(e.target.value)}
+                  className="mt-0.5 min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs dark:border-slate-800 dark:bg-slate-950"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-slate-500">Peso (kg)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  placeholder="74.5"
+                  value={weightInput}
+                  onChange={(e) => setWeightInput(e.target.value)}
+                  className="mt-0.5 min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs tabular-nums dark:border-slate-800 dark:bg-slate-950"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-slate-500">Cintura (cm)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  placeholder="80"
+                  value={waistInput}
+                  onChange={(e) => setWaistInput(e.target.value)}
+                  className="mt-0.5 min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs tabular-nums dark:border-slate-800 dark:bg-slate-950"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-slate-500">Pecho (cm)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  placeholder="100"
+                  value={chestInput}
+                  onChange={(e) => setChestInput(e.target.value)}
+                  className="mt-0.5 min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs tabular-nums dark:border-slate-800 dark:bg-slate-950"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-slate-500">Brazo (cm)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  placeholder="36"
+                  value={armInput}
+                  onChange={(e) => setArmInput(e.target.value)}
+                  className="mt-0.5 min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs tabular-nums dark:border-slate-800 dark:bg-slate-950"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-slate-500">Muslo (cm)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  placeholder="57"
+                  value={thighInput}
+                  onChange={(e) => setThighInput(e.target.value)}
+                  className="mt-0.5 min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs tabular-nums dark:border-slate-800 dark:bg-slate-950"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-sky-500 px-4 text-xs font-bold text-white hover:bg-sky-400"
+            >
+              <Plus className="h-4 w-4" />
+              Guardar registro
+            </button>
+          </form>
+
+          {weightChartData.length >= 2 && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70">
+              <p className="mb-2 text-xs font-bold text-slate-500 uppercase">
+                Evolución peso corporal (kg)
+              </p>
+              <div className="h-52 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart
+                    data={weightChartData}
+                    margin={{ top: 10, right: 12, left: -12, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient id="weightArea" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#38bdf8" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.15} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                    <YAxis domain={['auto', 'auto']} tick={{ fontSize: 11 }} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#0f172a',
+                        borderColor: '#1e293b',
+                        borderRadius: '12px',
+                        fontSize: '12px',
+                        color: '#f8fafc',
+                      }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="weightKg"
+                      stroke="#38bdf8"
+                      strokeWidth={2.5}
+                      fill="url(#weightArea)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+
+          {sortedBodyMetrics.length > 0 && (
+            <div className="space-y-2">
+              {[...sortedBodyMetrics].reverse().map((m) => (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs dark:border-slate-800/90 dark:bg-slate-900/70"
+                >
+                  <div className="flex flex-wrap items-center gap-2 tabular-nums">
+                    <span className="font-bold">{m.date}</span>
+                    {m.weightKg != null && (
+                      <span className="rounded bg-sky-500/15 px-2 py-0.5 font-semibold text-sky-600 dark:text-sky-300">
+                        {m.weightKg} kg
+                      </span>
+                    )}
+                    {m.waistCm != null && <span>Cintura {m.waistCm}cm</span>}
+                    {m.chestCm != null && <span>Pecho {m.chestCm}cm</span>}
+                    {m.armCm != null && <span>Brazo {m.armCm}cm</span>}
+                    {m.thighCm != null && <span>Muslo {m.thighCm}cm</span>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void onDeleteBodyMetric(m.id)}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-500/10 hover:text-red-500"
+                    aria-label="Eliminar registro"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
-interface StatTileProps {
+export default ProgressPage;
+
+function StatTile({
+  icon: Icon,
+  label,
+  value,
+}: {
   icon: typeof Calendar;
   label: string;
   value: string;
-}
-
-function StatTile({ icon: Icon, label, value }: StatTileProps) {
+}) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70">
       <Icon className="h-4 w-4 text-emerald-500" />
       <p className="mt-2 text-2xl font-bold tabular-nums">{value}</p>
       <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
+    </div>
+  );
+}
+
+function MiniKpi({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/70">
+      <p className="text-[11px] text-slate-500 dark:text-slate-400">{label}</p>
+      <p className="mt-0.5 text-base font-bold tabular-nums">{value}</p>
     </div>
   );
 }
