@@ -16,7 +16,13 @@ android/.idea/
 *.jks
 *.keystore
 *.p12
+*.pfx
+*.pem
+*.key
 keystore.properties
+google-services.json
+.env
+.env.*
 
 # Logs & Editor
 npm-debug.log*

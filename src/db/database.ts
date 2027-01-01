@@ -214,10 +214,20 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
   };
 }
 
+function sanitizeObject<T>(input: T): T {
+  return JSON.parse(
+    JSON.stringify(input),
+    (key, value) =>
+      key === '__proto__' || key === 'constructor' || key === 'prototype' ? undefined : value,
+  ) as T;
+}
+
 export async function restoreBackupPayload(payload: BackupPayload): Promise<void> {
-  if (!payload || payload.app !== 'Cel-gym' || !payload.data) {
+  if (!payload || payload.app !== 'Cel-gym' || !payload.data || typeof payload.data !== 'object') {
     throw new Error('El archivo no corresponde a una copia de seguridad válida de Cel-gym.');
   }
+
+  const safeData = sanitizeObject(payload.data);
 
   await db.transaction(
     'rw',
@@ -231,22 +241,22 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
         db.bodyMetrics.clear(),
       ]);
 
-      if (payload.data.settings?.length) {
-        await db.settings.bulkPut(payload.data.settings);
+      if (Array.isArray(safeData.settings) && safeData.settings.length) {
+        await db.settings.bulkPut(safeData.settings);
       } else {
         await db.settings.put(createDefaultSettings());
       }
-      if (payload.data.exercises?.length) {
-        await db.exercises.bulkPut(payload.data.exercises);
+      if (Array.isArray(safeData.exercises) && safeData.exercises.length) {
+        await db.exercises.bulkPut(safeData.exercises);
       }
-      if (payload.data.routines?.length) {
-        await db.routines.bulkPut(payload.data.routines);
+      if (Array.isArray(safeData.routines) && safeData.routines.length) {
+        await db.routines.bulkPut(safeData.routines);
       }
-      if (payload.data.sessions?.length) {
-        await db.sessions.bulkPut(payload.data.sessions);
+      if (Array.isArray(safeData.sessions) && safeData.sessions.length) {
+        await db.sessions.bulkPut(safeData.sessions);
       }
-      if (payload.data.bodyMetrics?.length) {
-        await db.bodyMetrics.bulkPut(payload.data.bodyMetrics);
+      if (Array.isArray(safeData.bodyMetrics) && safeData.bodyMetrics.length) {
+        await db.bodyMetrics.bulkPut(safeData.bodyMetrics);
       }
     },
   );

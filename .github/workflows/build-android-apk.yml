@@ -14,23 +14,26 @@ on:
         default: false
         type: boolean
       release_tag:
-        description: 'Etiqueta de versión (ej. v0.1.0, opcional)'
+        description: 'Etiqueta de versión (ej. v1.3.1, opcional)'
         required: false
         default: ''
         type: string
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       CAPACITOR_TELEMETRY: 'false'
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -57,19 +60,28 @@ jobs:
         run: |
           npm ci
           npm run build
+          npm test
           npx cap sync android
 
       - name: Compute version metadata
         id: version
+        env:
+          INPUT_CREATE_RELEASE: ${{ github.event.inputs.create_release }}
+          INPUT_RELEASE_TAG: ${{ github.event.inputs.release_tag }}
         run: |
           PKG_VERSION=$(node -p "require('./package.json').version")
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             TAG_NAME="${GITHUB_REF_NAME}"
             VERSION_NAME="${TAG_NAME#v}"
             SHOULD_RELEASE="true"
-          elif [ "${{ github.event.inputs.create_release }}" = "true" ]; then
-            TAG_NAME="${{ github.event.inputs.release_tag }}"
-            if [ -z "$TAG_NAME" ]; then
+          elif [ "${INPUT_CREATE_RELEASE}" = "true" ]; then
+            if [ -n "${INPUT_RELEASE_TAG}" ]; then
+              if [[ ! "${INPUT_RELEASE_TAG}" =~ ^[a-zA-Z0-9._-]+$ ]]; then
+                echo "Invalid release_tag format" >&2
+                exit 1
+              fi
+              TAG_NAME="${INPUT_RELEASE_TAG}"
+            else
               TAG_NAME="v${PKG_VERSION}-b${GITHUB_RUN_NUMBER}"
             fi
             VERSION_NAME="${TAG_NAME#v}"
@@ -79,10 +91,12 @@ jobs:
             VERSION_NAME="${PKG_VERSION}"
             SHOULD_RELEASE="false"
           fi
-          echo "tag=${TAG_NAME}" >> "$GITHUB_OUTPUT"
-          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
-          echo "version_code=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
-          echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
+          {
+            echo "tag=${TAG_NAME}"
+            echo "version_name=${VERSION_NAME}"
+            echo "version_code=${GITHUB_RUN_NUMBER}"
+            echo "should_release=${SHOULD_RELEASE}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Decode signing keystore (if configured)
         id: signing
@@ -90,6 +104,7 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
+            umask 077
             printf '%s' "$KEYSTORE_B64" | base64 -d > "${RUNNER_TEMP}/cel-gym-release.p12"
             echo "keystore_path=${RUNNER_TEMP}/cel-gym-release.p12" >> "$GITHUB_OUTPUT"
             echo "signed=true" >> "$GITHUB_OUTPUT"
@@ -111,20 +126,31 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
+      - name: Clean up temporary signing keystore
+        if: always()
+        run: |
+          if [ -f "${RUNNER_TEMP}/cel-gym-release.p12" ]; then
+            shred -u "${RUNNER_TEMP}/cel-gym-release.p12" 2>/dev/null || rm -f "${RUNNER_TEMP}/cel-gym-release.p12"
+          fi
+
       - name: Package APK output
         id: apk
+        env:
+          STEP_TAG: ${{ steps.version.outputs.tag }}
         run: |
           APK_SRC=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
           if [ -z "$APK_SRC" ]; then
             echo "No APK generated" >&2
             exit 1
           fi
-          APK_NAME="Cel-gym-${{ steps.version.outputs.tag }}.apk"
+          APK_NAME="Cel-gym-${STEP_TAG}.apk"
           mkdir -p release-artifacts
           cp "$APK_SRC" "release-artifacts/${APK_NAME}"
           ls -lh "release-artifacts/${APK_NAME}"
-          echo "apk_path=release-artifacts/${APK_NAME}" >> "$GITHUB_OUTPUT"
-          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          {
+            echo "apk_path=release-artifacts/${APK_NAME}"
+            echo "apk_name=${APK_NAME}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -137,13 +163,14 @@ jobs:
         if: steps.version.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          APK: ${{ steps.apk.outputs.apk_path }}
+          SIGNED: ${{ steps.signing.outputs.signed }}
         run: |
-          TAG="${{ steps.version.outputs.tag }}"
-          APK="${{ steps.apk.outputs.apk_path }}"
-          SIGNED="${{ steps.signing.outputs.signed }}"
           NOTES="Compilación automática de **Cel-gym** (${TAG}).
 
-          - Versión interna (versionCode): \`${{ steps.version.outputs.version_code }}\`
+          - Versión interna (versionCode): \`${VERSION_CODE}\`
           - Firma consistente (keystore fija): \`${SIGNED}\`
           - Instalación: descarga el archivo \`.apk\` en tu Android y ábrelo para instalar o actualizar conservando tus datos."
 

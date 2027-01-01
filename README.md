@@ -4,7 +4,7 @@ Aplicación personal **100 % offline-first** para entrenar en **casa** y en el *
 
 > **Descarga directa (Android):** obtén el último `.apk` firmado en [**GitHub Releases**](https://github.com/mikelvelascoallende-art/cel-gym/releases/latest). Al instalar una versión nueva sobre la anterior se conservan tus rutinas, perfil e historial.
 
-## Funcionalidades principales (`v1.3.0`)
+## Funcionalidades principales (`v1.3.1`)
 
 - **Interfaz *Liquid Glass* con doble entorno (`Casa` ↔ `Gimnasio`):** modo oscuro en grafito suave con barra flotante inferior, botones traslúcidos y acento dinámico por entorno (**verde esmeralda** en `Casa`, **carmesí** en `Gimnasio`).
 - **Catálogo offline de 299 ejercicios en español:** 263 con fotos inicio/fin locales optimizadas (`6.35 MB`), 124 listos para casa (peso corporal, esterilla y 45 ejercicios con bandas elásticas), instrucciones paso a paso, respiración, errores frecuentes, consejos técnicos, sustitución inteligente en vivo y creador de ejercicios propios.
@@ -25,6 +25,7 @@ Cada móvil mantiene su propio perfil, equipamiento e historial en `IndexedDB` l
 
 | Versión | Cambios principales |
 | :--- | :--- |
+| **`v1.3.1`** | Endurecimiento de seguridad para repositorio público: CI sin *script injection*, borrado de keystore temporal, `allowBackup="false"`, CSP estricta, lista blanca de URLs de descarga y [SECURITY.md](SECURITY.md). |
 | **`v1.3.0`** | Comprobador automático de actualizaciones dentro de la app, banner de descarga directa y sección de actualizaciones en `Ajustes`. |
 | **`v1.2.2`** | Mapa muscular semanal rediseñado con anatomía vectorial segmentada (`SERIES`, `ÚLTIMA ACTIVIDAD`, `SIN TRABAJAR`) y cambio de figura. |
 | **`v1.2.1`** | Tema `Casa` en verde esmeralda e iconos KPI de `Progreso` sincronizados por entorno. |
@@ -44,4 +45,4 @@ npm run build     # Verificación TypeScript + bundle de producción
 npm test          # Suite de tests (catálogo, PRs, recencia muscular, generador y SemVer)
 ```
 
-Especificación de arquitectura inicial en [SPEC.md](SPEC.md).
+Especificación de arquitectura en [SPEC.md](SPEC.md) y política de seguridad en [SECURITY.md](SECURITY.md).

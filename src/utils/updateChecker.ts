@@ -1,5 +1,6 @@
 import {
   APP_VERSION,
+  GITHUB_REPO,
   LATEST_RELEASE_API_URL,
   RELEASES_PAGE_URL,
 } from './appVersion.ts';
@@ -70,6 +71,19 @@ export function formatApkSize(bytes: number | null): string | null {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+export function isAllowedReleaseUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.protocol === 'https:' &&
+      parsed.hostname === 'github.com' &&
+      parsed.pathname.startsWith(`/${GITHUB_REPO}/releases/`)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function parseGithubReleasePayload(raw: unknown): ReleaseMetadata | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
@@ -78,7 +92,7 @@ export function parseGithubReleasePayload(raw: unknown): ReleaseMetadata | null 
 
   const version = tagName.replace(/^v/i, '').split(/[-+]/)[0] || tagName;
   const releaseUrl =
-    typeof obj.html_url === 'string' && obj.html_url.startsWith('https://')
+    typeof obj.html_url === 'string' && isAllowedReleaseUrl(obj.html_url)
       ? obj.html_url
       : RELEASES_PAGE_URL;
 
@@ -91,7 +105,7 @@ export function parseGithubReleasePayload(raw: unknown): ReleaseMetadata | null 
       typeof name === 'string' &&
       name.toLowerCase().endsWith('.apk') &&
       typeof url === 'string' &&
-      url.startsWith('https://')
+      isAllowedReleaseUrl(url)
     );
   }) as Record<string, unknown> | undefined;
 

@@ -3,13 +3,13 @@
 ## 1. Propósito y Alcance
 - **Nombre:** Cel-gym
 - **Uso:** Aplicación personal sin suscripciones, paywalls ni cuentas en la nube (coste $0 permanente).
-- **Instalación independiente multiusuario:** Diseñada para que cada usuario (Mikel y su hermano) instale el mismo `.apk` en su propio dispositivo Android con historial, perfiles de equipamiento, rutinas y métricas 100% independientes. Preparada para compartir rutinas individuales mediante exportación/importación JSON sin mezclar historiales.
+- **Instalación independiente multiusuario:** Diseñada para que cada usuario instale el mismo `.apk` en su propio dispositivo Android con historial, perfiles de equipamiento, rutinas y métricas 100 % independientes. Preparada para compartir rutinas individuales mediante exportación/importación JSON sin mezclar historiales.
 
 ## 2. Arquitectura Técnica
 - **Frontend:** React + TypeScript + Vite + Tailwind CSS + Lucide Icons + Recharts + Mapa muscular SVG propio.
 - **Empaquetado móvil:** Capacitor (`@capacitor/android`, `@capacitor/haptics`, `@capacitor/local-notifications`, `@capacitor/filesystem`, `@capacitor/share`, `@capacitor/status-bar`). Un único código base ejecutable en PC (navegador) y compilado a `.apk` nativo Android.
 - **Almacenamiento offline-first:** `IndexedDB` mediante **Dexie.js** con esquema versionado, respaldo completo (`export/import JSON`) y exportación de historial a `CSV`.
-- **Distribución y CI/CD:** Repositorio privado `mikelvelascoallende-art/cel-gym` en GitHub + workflow de GitHub Actions (`ubuntu-latest`) que compila, firma con keystore persistente (para actualizar encima sin perder datos) y publica el `.apk` en GitHub Releases.
+- **Distribución y CI/CD:** Repositorio `mikelvelascoallende-art/cel-gym` en GitHub + workflow de GitHub Actions (`ubuntu-latest`) que compila, firma con keystore persistente aislada en *GitHub Secrets* (para actualizar encima sin perder datos) y publica el `.apk` en GitHub Releases.
 
 ## 3. Reglas Funcionales Cerradas
 1. **Entornos Casa ↔ Gimnasio:**

@@ -279,4 +279,22 @@ test('Update checker: version sync with package.json, SemVer comparison and GitH
 
   const evalSame = updMod.evaluateUpdateState(parsed, '2027-01-02T10:05:00Z', '1.4.0');
   assert.equal(evalSame.status, 'up_to_date');
+
+  // Security allowlist: untrusted download/release URLs must be rejected
+  assert.equal(updMod.isAllowedReleaseUrl('https://evil.example.com/fake.apk'), false);
+  assert.equal(updMod.isAllowedReleaseUrl('http://github.com/mikelvelascoallende-art/cel-gym/releases/tag/v1.4.0'), false);
+  const tampered = updMod.parseGithubReleasePayload({
+    tag_name: 'v9.9.9',
+    html_url: 'https://evil.example.com/phishing',
+    assets: [
+      {
+        name: 'Cel-gym-v9.9.9.apk',
+        browser_download_url: 'https://evil.example.com/malware.apk',
+        size: 1234,
+      },
+    ],
+  });
+  assert.ok(tampered);
+  assert.equal(tampered.releaseUrl, verMod.RELEASES_PAGE_URL);
+  assert.equal(tampered.apkUrl, verMod.RELEASES_PAGE_URL);
 });
