@@ -86,7 +86,7 @@ export function ExerciseDetailModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-950 sm:rounded-3xl"
+        className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] border border-slate-200 bg-white shadow-2xl dark:border-white/[0.12] dark:bg-[#191d28] sm:rounded-[28px]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -394,7 +394,7 @@ export function ExerciseDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-10 rounded-xl bg-slate-900 px-5 text-xs font-bold text-white dark:bg-slate-100 dark:text-slate-950"
+            className="glass-btn-neutral min-h-10 rounded-full px-5 text-xs font-bold"
           >
             Cerrar
           </button>

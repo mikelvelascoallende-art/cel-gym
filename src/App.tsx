@@ -105,7 +105,7 @@ export function App() {
     }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', settings.theme === 'dark' ? '#090d16' : '#f8fafc');
+      metaTheme.setAttribute('content', settings.theme === 'dark' ? '#141720' : '#f3f5fa');
     }
     void syncNativeStatusBar(settings.theme);
   }, [settings]);
@@ -288,9 +288,9 @@ export function App() {
 
   if (!settings) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-slate-950 text-slate-300">
+      <div className="flex min-h-dvh items-center justify-center bg-[#141720] text-slate-300">
         <div className="text-center">
-          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-rose-500 border-t-transparent" />
           <p className="mt-3 text-xs tracking-wide text-slate-400">Cargando Cel-gym...</p>
         </div>
       </div>

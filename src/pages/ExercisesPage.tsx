@@ -20,6 +20,7 @@ import {
   TRACKING_TYPE_LABELS,
 } from '../data/exercises';
 import type { Exercise, MuscleGroup, TrackingType, UserSettings } from '../types/models';
+import { getEnvTheme, MUSCLE_BADGE_CLASSES } from '../utils/theme';
 
 interface ExercisesPageProps {
   settings: UserSettings;
@@ -48,6 +49,7 @@ export function ExercisesPage({
   const [editingCustom, setEditingCustom] = useState<Exercise | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
+  const theme = getEnvTheme(settings.activeEnvironment);
   const availableEquipment =
     settings.activeEnvironment === 'home' ? settings.homeEquipment : settings.gymEquipment;
 
@@ -76,7 +78,6 @@ export function ExercisesPage({
   ]);
 
   const displayedExercises = filteredExercises.slice(0, visibleCount);
-  const isHome = settings.activeEnvironment === 'home';
 
   const resetFilters = () => {
     setQuery('');
@@ -91,9 +92,9 @@ export function ExercisesPage({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold tracking-tight">Catálogo de ejercicios</h2>
+          <h2 className="text-2xl font-extrabold tracking-tight">Ejercicios</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {filteredExercises.length} de {allExercises.length} ejercicios · Guía técnica y fotos 100% offline
+            {filteredExercises.length} de {allExercises.length} · Guía técnica y fotos offline
           </p>
         </div>
 
@@ -103,17 +104,17 @@ export function ExercisesPage({
             setEditingCustom(null);
             setShowCreateModal(true);
           }}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 active:scale-95"
+          className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold transition active:scale-95 ${theme.glassBtnClass}`}
         >
           <Plus className="h-4 w-4" />
-          Nuevo ejercicio
+          Nuevo
         </button>
       </div>
 
-      {/* Search & Primary toggles */}
+      {/* Glass Pill Search & Filter controls */}
       <div className="flex flex-col gap-2.5 sm:flex-row">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
             value={query}
@@ -121,8 +122,8 @@ export function ExercisesPage({
               setQuery(e.target.value);
               setVisibleCount(PAGE_SIZE);
             }}
-            placeholder="Buscar ejercicio, músculo o nombre en inglés..."
-            className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pr-4 pl-10 text-sm outline-none focus:border-emerald-500 dark:border-slate-800 dark:bg-slate-900"
+            placeholder="Buscar ejercicio, músculo o nombre..."
+            className={`glass-card min-h-11 w-full rounded-full pr-4 pl-10 text-sm outline-none ${theme.ringAccent}`}
           />
         </div>
 
@@ -133,30 +134,22 @@ export function ExercisesPage({
               setOnlyAvailableInEnv((v) => !v);
               setVisibleCount(PAGE_SIZE);
             }}
-            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition sm:flex-none ${
-              onlyAvailableInEnv
-                ? isHome
-                  ? 'border-sky-500/40 bg-sky-500/15 text-sky-600 dark:text-sky-300'
-                  : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                : 'border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition active:scale-95 sm:flex-none ${
+              onlyAvailableInEnv ? theme.pillActiveClass : 'glass-btn-neutral'
             }`}
           >
-            <Filter className="h-4 w-4 shrink-0" />
-            <span>
-              {onlyAvailableInEnv ? `Solo ${isHome ? 'Casa' : 'Gym'}` : 'Todo equipo'}
-            </span>
+            <Filter className="h-3.5 w-3.5 shrink-0" />
+            <span>{onlyAvailableInEnv ? `Solo ${theme.label}` : 'Todo equipo'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowMuscleMap((v) => !v)}
-            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition ${
-              showMuscleMap || selectedMuscle
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                : 'border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition active:scale-95 ${
+              showMuscleMap || selectedMuscle ? theme.pillActiveClass : 'glass-btn-neutral'
             }`}
           >
-            <SlidersHorizontal className="h-4 w-4" />
+            <SlidersHorizontal className="h-3.5 w-3.5" />
             <span>Mapa</span>
           </button>
         </div>
@@ -164,19 +157,19 @@ export function ExercisesPage({
 
       {/* Collapsible interactive Muscle Map filter */}
       {showMuscleMap && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/70">
+        <div className="glass-card rounded-[24px] p-4">
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-              Pulsa un grupo muscular en el mapa para filtrar
+            <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+              Pulsa un grupo muscular para filtrar
             </p>
             {selectedMuscle && (
               <button
                 type="button"
                 onClick={() => setSelectedMuscle(null)}
-                className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                className="glass-btn-neutral inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold"
               >
                 <X className="h-3 w-3" />
-                Quitar ({MUSCLE_LABELS[selectedMuscle]})
+                {MUSCLE_LABELS[selectedMuscle]}
               </button>
             )}
           </div>
@@ -191,19 +184,19 @@ export function ExercisesPage({
         </div>
       )}
 
-      {/* Horizontal muscle & modality chips */}
+      {/* Horizontal muscle & modality pills */}
       <div className="w-full min-w-0 max-w-full space-y-2">
         <div className="no-scrollbar flex w-full max-w-full gap-1.5 overflow-x-auto pb-1">
           <button
             type="button"
             onClick={() => setSelectedMuscle(null)}
-            className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
               selectedMuscle === null
-                ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950'
-                : 'bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:ring-slate-800'
+                ? theme.glassBtnClass
+                : 'glass-btn-neutral'
             }`}
           >
-            Todos los músculos
+            Todos
           </button>
           {getMuscleList().map((m) => (
             <button
@@ -213,10 +206,10 @@ export function ExercisesPage({
                 setSelectedMuscle((curr) => (curr === m ? null : m));
                 setVisibleCount(PAGE_SIZE);
               }}
-              className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                 selectedMuscle === m
-                  ? 'bg-emerald-500 text-slate-950'
-                  : 'bg-white text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:ring-slate-800'
+                  ? theme.glassBtnClass
+                  : 'glass-btn-neutral'
               }`}
             >
               {MUSCLE_LABELS[m]}
@@ -234,13 +227,13 @@ export function ExercisesPage({
                   setSelectedTracking(tr);
                   setVisibleCount(PAGE_SIZE);
                 }}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
                   selectedTracking === tr
-                    ? 'bg-sky-500/20 text-sky-700 ring-1 ring-sky-500/40 dark:text-sky-300'
-                    : 'bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400'
+                    ? theme.pillActiveClass
+                    : 'bg-slate-200/70 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400'
                 }`}
               >
-                {tr === 'all' ? 'Todas modalidades' : TRACKING_TYPE_LABELS[tr]}
+                {tr === 'all' ? 'Todas' : TRACKING_TYPE_LABELS[tr]}
               </button>
             ),
           )}
@@ -248,10 +241,10 @@ export function ExercisesPage({
           <button
             type="button"
             onClick={() => setOnlyCustom((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
               onlyCustom
-                ? 'bg-violet-500/20 text-violet-700 ring-1 ring-violet-500/40 dark:text-violet-300'
-                : 'bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400'
+                ? 'bg-violet-500/25 text-violet-700 ring-1 ring-violet-400/50 dark:text-violet-200'
+                : 'bg-slate-200/70 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400'
             }`}
           >
             <Sparkles className="h-3 w-3" />
@@ -264,13 +257,13 @@ export function ExercisesPage({
               onClick={resetFilters}
               className="ml-auto text-[11px] font-semibold text-slate-500 underline hover:text-slate-800 dark:hover:text-slate-200"
             >
-              Limpiar filtros
+              Limpiar
             </button>
           )}
         </div>
       </div>
 
-      {/* Exercise list */}
+      {/* Exercise list (glass cards + Garraio transit-line style colored muscle pills) */}
       <div className="grid w-full min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
         {displayedExercises.map((ex) => {
           const thumb = ex.images?.[0];
@@ -279,9 +272,9 @@ export function ExercisesPage({
               key={ex.id}
               type="button"
               onClick={() => setActiveExercise(ex)}
-              className="group flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-left transition hover:border-emerald-500/50 active:scale-[0.99] dark:border-slate-800/90 dark:bg-slate-900/70"
+              className="glass-card group flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-[22px] p-3 text-left transition hover:border-white/25 active:scale-[0.98]"
             >
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-950/90 ring-1 ring-slate-200 dark:ring-slate-800">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#10131a] ring-1 ring-white/10">
                 {thumb ? (
                   <img
                     src={thumb}
@@ -290,7 +283,7 @@ export function ExercisesPage({
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 ) : (
-                  <Dumbbell className="h-6 w-6 text-emerald-500/70" />
+                  <Dumbbell className={`h-6 w-6 opacity-80 ${theme.accentText}`} />
                 )}
               </div>
 
@@ -300,16 +293,16 @@ export function ExercisesPage({
                     {ex.name}
                   </h3>
                   {ex.isCustom && (
-                    <span className="shrink-0 rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-bold text-violet-600 dark:text-violet-300">
+                    <span className="shrink-0 rounded-full bg-violet-500/20 px-1.5 py-0.5 text-[10px] font-bold text-violet-600 dark:text-violet-300">
                       Propio
                     </span>
                   )}
                 </div>
-                <div className="mt-1 flex flex-wrap gap-1">
+                <div className="mt-1.5 flex flex-wrap gap-1">
                   {ex.primaryMuscles.slice(0, 2).map((m) => (
                     <span
                       key={m}
-                      className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
+                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${MUSCLE_BADGE_CLASSES[m]}`}
                     >
                       {MUSCLE_LABELS[m]}
                     </span>
@@ -317,7 +310,7 @@ export function ExercisesPage({
                   {ex.requiredEquipment.slice(0, 2).map((eq) => (
                     <span
                       key={eq}
-                      className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                      className="rounded-md bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-white/[0.08] dark:text-slate-300"
                     >
                       {getEquipmentLabel(eq)}
                     </span>
@@ -336,7 +329,7 @@ export function ExercisesPage({
           <button
             type="button"
             onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-            className="min-h-11 rounded-xl border border-slate-200 bg-white px-5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+            className="glass-btn-neutral min-h-11 rounded-full px-6 text-xs font-bold transition active:scale-95"
           >
             Cargar más ({filteredExercises.length - visibleCount} restantes)
           </button>
@@ -344,22 +337,21 @@ export function ExercisesPage({
       )}
 
       {filteredExercises.length === 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900/70">
-          <p className="text-sm font-semibold">No hay ejercicios con estos filtros</p>
+        <div className="glass-card rounded-[24px] p-8 text-center">
+          <p className="text-sm font-bold">No hay ejercicios con estos filtros</p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Prueba ampliando la búsqueda, desactivando el filtro de entorno o creando tu propio ejercicio.
           </p>
           <button
             type="button"
             onClick={resetFilters}
-            className="mt-3 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950"
+            className={`mt-3 rounded-full px-5 py-2 text-xs font-bold ${theme.glassBtnClass}`}
           >
             Restablecer filtros
           </button>
         </div>
       )}
 
-      {/* Detail Modal */}
       {activeExercise && (
         <ExerciseDetailModal
           exercise={activeExercise}
@@ -382,7 +374,6 @@ export function ExercisesPage({
         />
       )}
 
-      {/* Create/Edit Custom Exercise Modal */}
       {showCreateModal && (
         <CustomExerciseModal
           initialExercise={editingCustom}

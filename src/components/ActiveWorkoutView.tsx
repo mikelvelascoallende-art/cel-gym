@@ -37,6 +37,7 @@ import {
   formatSetSummary,
   getPreviousExercisePerformance,
 } from '../utils/stats';
+import { getEnvTheme } from '../utils/theme';
 import { ExerciseDetailModal } from './ExerciseDetailModal';
 import { ExercisePickerModal } from './ExercisePickerModal';
 
@@ -88,6 +89,7 @@ export function ActiveWorkoutView({
 
   const availableEquipment =
     draft.session.environment === 'home' ? settings.homeEquipment : settings.gymEquipment;
+  const theme = getEnvTheme(draft.session.environment);
 
   // 1-second tick for global elapsed time, rest countdown, and duration stopwatch
   useEffect(() => {
@@ -384,23 +386,23 @@ export function ActiveWorkoutView({
     : null;
 
   return (
-    <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* Top sticky workout bar */}
-      <header className="pt-safe sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 pb-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
+    <div className={`min-h-dvh w-full max-w-full overflow-x-clip text-slate-900 dark:text-slate-100 ${theme.bgClass}`}>
+      {/* Top sticky glass workout bar */}
+      <header className="pt-safe sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 px-4 pb-3 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#141720]/80">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-2">
           <button
             type="button"
             onClick={onMinimize}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="glass-btn-neutral flex h-10 w-10 items-center justify-center rounded-full transition active:scale-95"
             title="Minimizar sesión (sigue activa)"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
 
           <div className="min-w-0 flex-1 text-center">
-            <h1 className="truncate text-sm font-bold">{draft.session.routineName}</h1>
+            <h1 className="truncate text-sm font-extrabold">{draft.session.routineName}</h1>
             <div className="mt-0.5 flex items-center justify-center gap-2 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-              <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className={`inline-flex items-center gap-1 font-bold ${theme.accentText}`}>
                 <Clock className="h-3.5 w-3.5" />
                 {formatDurationCompact(elapsedSec)}
               </span>
@@ -418,7 +420,7 @@ export function ActiveWorkoutView({
           <button
             type="button"
             onClick={() => void handleFinishClick()}
-            className="min-h-10 rounded-xl bg-emerald-500 px-3.5 text-xs font-bold text-slate-950 shadow-sm hover:bg-emerald-400 active:scale-95"
+            className={`min-h-10 rounded-full px-4 text-xs font-extrabold transition active:scale-95 ${theme.glassBtnClass}`}
           >
             Finalizar
           </button>
@@ -449,10 +451,8 @@ export function ActiveWorkoutView({
           return (
             <section
               key={log.id}
-              className={`rounded-2xl border bg-white p-3.5 dark:bg-slate-900/80 ${
-                log.supersetGroup
-                  ? 'border-violet-500/40 ring-1 ring-violet-500/20'
-                  : 'border-slate-200 dark:border-slate-800'
+              className={`glass-card rounded-[24px] p-3.5 ${
+                log.supersetGroup ? 'ring-1 ring-violet-400/50' : ''
               }`}
             >
               {/* Exercise header */}
@@ -474,7 +474,7 @@ export function ActiveWorkoutView({
                       </span>
                     )}
                   </div>
-                  <h2 className="mt-0.5 text-base font-bold leading-snug text-emerald-700 hover:underline dark:text-emerald-400">
+                  <h2 className={`mt-0.5 text-base font-extrabold leading-snug hover:underline ${theme.accentText}`}>
                     {log.exerciseNameSnapshot}
                   </h2>
                 </button>
@@ -745,10 +745,10 @@ export function ActiveWorkoutView({
                         type="button"
                         onClick={() => void handleToggleSetComplete(log, set)}
                         aria-label={`Marcar serie ${idx + 1} como completada`}
-                        className={`flex h-10 w-10 items-center justify-center rounded-xl transition active:scale-90 ${
+                        className={`flex h-10 w-10 items-center justify-center rounded-full transition active:scale-90 ${
                           set.completed
-                            ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                            : 'bg-slate-200 text-slate-500 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
+                            ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/30'
+                            : 'glass-btn-neutral text-slate-400'
                         }`}
                       >
                         <Check className="h-5 w-5 stroke-[2.8]" />
@@ -790,7 +790,7 @@ export function ActiveWorkoutView({
           <button
             type="button"
             onClick={() => setShowAddPicker(true)}
-            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 text-sm font-bold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+            className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full text-sm font-bold transition active:scale-[0.98] ${theme.glassBtnClass}`}
           >
             <Plus className="h-4 w-4" />
             Añadir ejercicio
@@ -799,7 +799,7 @@ export function ActiveWorkoutView({
           <button
             type="button"
             onClick={() => void handleDiscardClick()}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-red-500/30 bg-red-500/10 px-5 text-xs font-bold text-red-600 hover:bg-red-500/20 dark:text-red-400"
+            className="glass-btn-neutral inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold text-rose-500 transition hover:bg-rose-500/15 active:scale-[0.98]"
           >
             <Trash2 className="h-4 w-4" />
             Descartar sesión
@@ -807,13 +807,13 @@ export function ActiveWorkoutView({
         </div>
       </main>
 
-      {/* Floating Rest Timer Bar */}
+      {/* Floating Rest Timer — Garraio Live Activity glass capsule */}
       {draft.restEndsAtMs && restRemainingSec > 0 && (
-        <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-emerald-500/30 bg-slate-900/95 px-4 pt-3 text-white shadow-2xl backdrop-blur-md">
-          <div className="mx-auto max-w-3xl">
-            <div className="mb-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+        <div className="pb-safe pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-3">
+          <div className="glass-dock pointer-events-auto mx-auto max-w-2xl rounded-[26px] p-4 text-slate-900 dark:text-white">
+            <div className="mb-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-300/60 dark:bg-white/10">
               <div
-                className="h-full rounded-full bg-emerald-400 transition-all duration-500"
+                className={`h-full rounded-full transition-all duration-500 ${theme.accentBg}`}
                 style={{
                   width: `${Math.min(
                     100,
@@ -822,12 +822,12 @@ export function ActiveWorkoutView({
                 }}
               />
             </div>
-            <div className="flex items-center justify-between gap-2 pb-1">
+            <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold tracking-wider text-emerald-400 uppercase">
+                <p className={`truncate text-[10px] font-bold tracking-wider uppercase ${theme.accentText}`}>
                   Descanso · {draft.restExerciseName}
                 </p>
-                <p className="text-2xl font-extrabold tabular-nums">
+                <p className="text-3xl font-extrabold leading-tight tabular-nums">
                   {formatDurationCompact(restRemainingSec)}
                 </p>
               </div>
@@ -835,21 +835,21 @@ export function ActiveWorkoutView({
                 <button
                   type="button"
                   onClick={() => void adjustRestTimer(-15)}
-                  className="min-h-10 rounded-xl bg-slate-800 px-3 text-xs font-bold hover:bg-slate-700"
+                  className="glass-btn-neutral min-h-10 rounded-full px-3 text-xs font-bold active:scale-95"
                 >
                   -15s
                 </button>
                 <button
                   type="button"
                   onClick={() => void adjustRestTimer(15)}
-                  className="min-h-10 rounded-xl bg-slate-800 px-3 text-xs font-bold hover:bg-slate-700"
+                  className="glass-btn-neutral min-h-10 rounded-full px-3 text-xs font-bold active:scale-95"
                 >
                   +15s
                 </button>
                 <button
                   type="button"
                   onClick={() => void skipRestTimer()}
-                  className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-emerald-500 px-3.5 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+                  className={`inline-flex min-h-10 items-center gap-1 rounded-full px-3.5 text-xs font-extrabold active:scale-95 ${theme.glassBtnClass}`}
                 >
                   <SkipForward className="h-3.5 w-3.5" />
                   Saltar

@@ -33,6 +33,7 @@ import type {
   WorkoutSession,
 } from '../types/models';
 import { exportCsvFile } from '../utils/routineShare';
+import { getEnvTheme } from '../utils/theme';
 import {
   computeExerciseHistory,
   computeHeatmapDays,
@@ -81,6 +82,8 @@ export function ProgressPage({
   const [chestInput, setChestInput] = useState('');
   const [armInput, setArmInput] = useState('');
   const [thighInput, setThighInput] = useState('');
+
+  const theme = getEnvTheme(settings.activeEnvironment);
 
   const exercisesById = useMemo(
     () => new Map(allExercises.map((e) => [e.id, e])),
@@ -218,19 +221,19 @@ export function ProgressPage({
     : null;
 
   return (
-    <div className="space-y-5">
+    <div className="w-full min-w-0 max-w-full space-y-5 overflow-x-clip">
       {/* Title + Sub-navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold tracking-tight">Progreso y estadísticas</h2>
+          <h2 className="text-2xl font-extrabold tracking-tight">Progreso</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Historial ilimitado, PRs, volumen muscular y métricas corporales
           </p>
         </div>
       </div>
 
-      {/* Subtabs */}
-      <div className="grid grid-cols-4 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-900">
+      {/* Subtabs (Garraio glass segmented capsule) */}
+      <div className="grid grid-cols-4 gap-1 rounded-full border border-slate-200 bg-white/70 p-1 backdrop-blur-xl dark:border-white/[0.12] dark:bg-white/[0.06]">
         {(
           [
             ['overview', 'Resumen'],
@@ -243,9 +246,9 @@ export function ProgressPage({
             key={id}
             type="button"
             onClick={() => setSubTab(id)}
-            className={`min-h-9 rounded-xl text-xs font-bold transition ${
+            className={`min-h-9 rounded-full text-xs font-bold transition ${
               subTab === id
-                ? 'bg-white text-slate-950 shadow-sm dark:bg-slate-800 dark:text-white'
+                ? theme.glassBtnClass
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
@@ -274,10 +277,10 @@ export function ProgressPage({
           </div>
 
           {/* Activity Heatmap (22 weeks) */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70">
+          <section className="glass-card rounded-[24px] p-4">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-bold">
-                <Activity className="h-4 w-4 text-emerald-500" />
+                <Activity className={`h-4 w-4 ${theme.accentText}`} />
                 <span>Constancia (últimas 22 semanas)</span>
               </div>
               <span className="text-[11px] text-slate-400">Pulsa un día</span>
@@ -334,17 +337,17 @@ export function ProgressPage({
           </section>
 
           {/* Weekly Muscle Heatmap + Bars */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70">
+          <section className="glass-card rounded-[24px] p-4">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-bold">
-                <TrendingUp className="h-4 w-4 text-emerald-500" />
+                <TrendingUp className={`h-4 w-4 ${theme.accentText}`} />
                 <span>Carga muscular semanal (últimos 7 días)</span>
               </div>
               <span className="text-[11px] text-slate-400">Series efectivas</span>
             </div>
 
             <div className="grid items-center gap-5 md:grid-cols-2">
-              <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950/60">
+              <div className="rounded-2xl bg-slate-100/70 p-3 dark:bg-white/[0.04]">
                 <MuscleMapSVG mode="heatmap" muscleIntensity={weeklyMuscles} />
               </div>
 
@@ -452,7 +455,7 @@ export function ProgressPage({
               )}
 
               {/* Area Chart */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70">
+              <div className="glass-card rounded-[24px] p-4">
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart
@@ -461,18 +464,18 @@ export function ProgressPage({
                     >
                       <defs>
                         <linearGradient id="celgymArea" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                          <stop offset="5%" stopColor={theme.accentHex} stopOpacity={0.38} />
+                          <stop offset="95%" stopColor={theme.accentHex} stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.15} />
+                      <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.14} />
                       <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                       <YAxis tick={{ fontSize: 11 }} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#0f172a',
-                          borderColor: '#1e293b',
-                          borderRadius: '12px',
+                          backgroundColor: '#1a1f2e',
+                          borderColor: 'rgba(255,255,255,0.12)',
+                          borderRadius: '14px',
                           fontSize: '12px',
                           color: '#f8fafc',
                         }}
@@ -480,7 +483,7 @@ export function ProgressPage({
                       <Area
                         type="monotone"
                         dataKey={chartMetric}
-                        stroke="#10b981"
+                        stroke={theme.accentHex}
                         strokeWidth={2.5}
                         fill="url(#celgymArea)"
                       />
@@ -745,7 +748,7 @@ export function ProgressPage({
 
             <button
               type="submit"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-sky-500 px-4 text-xs font-bold text-white hover:bg-sky-400"
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-5 text-xs font-bold transition active:scale-95 ${theme.glassBtnClass}`}
             >
               <Plus className="h-4 w-4" />
               Guardar registro
@@ -843,9 +846,9 @@ function StatTile({
   value: string;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70">
-      <Icon className="h-4 w-4 text-emerald-500" />
-      <p className="mt-2 text-2xl font-bold tabular-nums">{value}</p>
+    <div className="glass-card rounded-[22px] p-4">
+      <Icon className="h-4 w-4 text-rose-400" />
+      <p className="mt-2 text-2xl font-extrabold tabular-nums">{value}</p>
       <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
     </div>
   );
@@ -853,9 +856,9 @@ function StatTile({
 
 function MiniKpi({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/70">
+    <div className="glass-card rounded-2xl p-3">
       <p className="text-[11px] text-slate-500 dark:text-slate-400">{label}</p>
-      <p className="mt-0.5 text-base font-bold tabular-nums">{value}</p>
+      <p className="mt-0.5 text-base font-extrabold tabular-nums">{value}</p>
     </div>
   );
 }

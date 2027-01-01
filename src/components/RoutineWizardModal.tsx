@@ -124,7 +124,7 @@ export function RoutineWizardModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-950 sm:rounded-3xl"
+        className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[28px] border border-slate-200 bg-white shadow-2xl dark:border-white/[0.12] dark:bg-[#191d28] sm:rounded-[28px]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -570,7 +570,9 @@ export function RoutineWizardModal({
               <button
                 type="button"
                 onClick={() => setStep((s) => Math.min(TOTAL_STEPS, s + 1))}
-                className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-emerald-500 px-5 text-xs font-bold text-slate-950 hover:bg-emerald-400 active:scale-95"
+                className={`inline-flex min-h-10 items-center gap-1 rounded-full px-5 text-xs font-bold active:scale-95 ${
+                  input.situation === 'home' ? 'glass-btn-home' : 'glass-btn-gym'
+                }`}
               >
                 {step === 4 ? 'Generar plan' : 'Siguiente'}
                 <ChevronRight className="h-4 w-4" />
@@ -599,7 +601,9 @@ export function RoutineWizardModal({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSave('replace_env')}
-                className="min-h-10 flex-1 rounded-xl bg-emerald-500 px-3 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+                className={`min-h-10 flex-1 rounded-full px-3 text-xs font-bold ${
+                  input.situation === 'home' ? 'glass-btn-home' : 'glass-btn-gym'
+                }`}
               >
                 {saving ? 'Guardando...' : 'Usar este plan'}
               </button>

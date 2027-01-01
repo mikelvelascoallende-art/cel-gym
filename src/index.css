@@ -23,9 +23,9 @@
   body {
     font-family:
       'Inter',
-      system-ui,
       -apple-system,
       BlinkMacSystemFont,
+      'SF Pro Display',
       'Segoe UI',
       Roboto,
       sans-serif;
@@ -51,4 +51,177 @@
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* ==================== GARRAIO-INSPIRED GRAPHITE + LIQUID GLASS ==================== */
+
+/* Ambient dark graphite backgrounds (soft charcoal, never harsh pure black) */
+.dark .cel-bg-gym {
+  background-color: #141720;
+  background-image:
+    radial-gradient(ellipse 90% 42% at 50% -6%, rgba(225, 29, 72, 0.24), transparent 68%),
+    radial-gradient(ellipse 65% 35% at 85% 12%, rgba(244, 63, 94, 0.12), transparent 65%);
+}
+
+.dark .cel-bg-home {
+  background-color: #141822;
+  background-image:
+    radial-gradient(ellipse 90% 42% at 50% -6%, rgba(37, 99, 235, 0.26), transparent 68%),
+    radial-gradient(ellipse 65% 35% at 15% 12%, rgba(56, 189, 248, 0.13), transparent 65%);
+}
+
+/* Soft light mode counterparts */
+.cel-bg-gym {
+  background-color: #f3f5fa;
+  background-image:
+    radial-gradient(ellipse 90% 38% at 50% -8%, rgba(244, 63, 94, 0.13), transparent 68%);
+}
+
+.cel-bg-home {
+  background-color: #f2f6fc;
+  background-image:
+    radial-gradient(ellipse 90% 38% at 50% -8%, rgba(59, 130, 246, 0.14), transparent 68%);
+}
+
+/* Frosted glass card surface */
+.glass-card {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 10px 28px -14px rgba(15, 23, 42, 0.16);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.dark .glass-card {
+  background: rgba(30, 35, 48, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 30px -14px rgba(0, 0, 0, 0.5);
+}
+
+/* Floating glass pill dock (Garraio-style detached navigation capsule) */
+.glass-dock {
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    0 14px 36px -8px rgba(15, 23, 42, 0.22);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+
+.dark .glass-dock {
+  background: rgba(28, 33, 46, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.16),
+    0 16px 40px -8px rgba(0, 0, 0, 0.65);
+}
+
+/* Liquid Glass Primary Buttons */
+.glass-btn-gym {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.88), rgba(190, 18, 60, 0.84));
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.18),
+    0 10px 24px -8px rgba(225, 29, 72, 0.55);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.glass-btn-gym:hover {
+  background: linear-gradient(135deg, rgba(251, 113, 133, 0.92), rgba(225, 29, 72, 0.88));
+}
+
+.glass-btn-home {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.86), rgba(37, 99, 235, 0.88));
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.44),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.18),
+    0 10px 24px -8px rgba(37, 99, 235, 0.52);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.glass-btn-home:hover {
+  background: linear-gradient(135deg, rgba(125, 211, 252, 0.9), rgba(59, 130, 246, 0.92));
+}
+
+/* Neutral frosted glass button */
+.glass-btn-neutral {
+  background: rgba(255, 255, 255, 0.72);
+  color: #1e293b;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    0 6px 16px -8px rgba(15, 23, 42, 0.14);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.glass-btn-neutral:hover {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.dark .glass-btn-neutral {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f1f5f9;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.18),
+    0 8px 20px -10px rgba(0, 0, 0, 0.45);
+}
+
+.dark .glass-btn-neutral:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Translucent glass button placed inside colored hero cards */
+.glass-btn-hero {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    0 8px 20px -8px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.glass-btn-hero:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Hero card rich vertical gradients */
+.hero-card-gym {
+  background: linear-gradient(155deg, #e11d48 0%, #be123c 52%, #7f1d38 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.32),
+    0 20px 44px -16px rgba(225, 29, 72, 0.55);
+}
+
+.hero-card-home {
+  background: linear-gradient(155deg, #0284c7 0%, #2563eb 54%, #1e3a8a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.32),
+    0 20px 44px -16px rgba(37, 99, 235, 0.52);
+}
+
+/* Ticket-style dotted separator (inspired by Garraio saved commute cards) */
+.ticket-divider {
+  position: relative;
+  border-top: 1px dashed rgba(148, 163, 184, 0.28);
+}
+
+.dark .ticket-divider {
+  border-top: 1px dashed rgba(255, 255, 255, 0.14);
 }

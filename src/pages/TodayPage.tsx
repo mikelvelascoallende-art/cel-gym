@@ -2,11 +2,11 @@ import { useMemo } from 'react';
 import {
   ArrowRight,
   CalendarCheck,
+  ChevronsRight,
   Clock,
   Dumbbell,
   Flame,
   Home,
-  Play,
   Plus,
   RotateCcw,
   Sparkles,
@@ -22,6 +22,7 @@ import {
   getStartOfIsoWeek,
   suggestNextRoutine,
 } from '../utils/stats';
+import { formatLongSpanishDate, getEnvTheme, getTimeGreeting } from '../utils/theme';
 
 interface TodayPageProps {
   settings: UserSettings;
@@ -52,7 +53,9 @@ export function TodayPage({
   onOpenSurveyWizard,
   onNavigate,
 }: TodayPageProps) {
-  const isHome = settings.activeEnvironment === 'home';
+  const theme = getEnvTheme(settings.activeEnvironment);
+  const greeting = getTimeGreeting();
+  const dateLabel = formatLongSpanishDate();
 
   const exercisesById = useMemo(
     () => new Map(allExercises.map((e) => [e.id, e])),
@@ -108,135 +111,154 @@ export function TodayPage({
     Math.round((weekInfo.count / Math.max(1, settings.weeklyGoalDays)) * 100),
   );
 
+  const totalSuggestedSets = suggestedRoutine
+    ? suggestedRoutine.exercises.reduce((acc, e) => acc + e.targetSets, 0)
+    : 0;
+
   return (
-    <div className="space-y-5">
-      {/* Active workout banner */}
+    <div className="w-full min-w-0 max-w-full space-y-5 overflow-x-clip">
+      {/* Garraio-style temporal greeting */}
+      <div className="px-0.5">
+        <h2 className="text-2xl font-extrabold tracking-tight">
+          {greeting}, {settings.userName}
+        </h2>
+        <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+          {dateLabel} · Modo {theme.label}
+        </p>
+      </div>
+
+      {/* Active workout banner (Live Activity glass pill) */}
       {hasActiveDraft && (
         <button
           type="button"
           onClick={onResumeDraft}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/15 p-4 text-left transition hover:bg-amber-500/20 active:scale-[0.99]"
+          className="glass-card flex w-full items-center justify-between gap-3 rounded-[22px] border-amber-400/40 bg-amber-500/15 p-4 text-left transition active:scale-[0.98]"
         >
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-slate-950">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-500 text-slate-950 shadow-md shadow-amber-500/30">
               <RotateCcw className="h-5 w-5" />
             </span>
-            <div>
+            <div className="min-w-0">
               <p className="text-sm font-bold text-amber-800 dark:text-amber-200">
-                Entrenamiento en curso
+                Sesión en directo activa
               </p>
-              <p className="text-xs text-amber-700/80 dark:text-amber-300/80">
-                Pulsa para reanudar: {activeDraftName || 'Sesión activa'}
+              <p className="truncate text-xs text-amber-700/80 dark:text-amber-300/80">
+                Reanudar: {activeDraftName || 'Entrenamiento actual'}
               </p>
             </div>
           </div>
-          <ArrowRight className="h-5 w-5 text-amber-500" />
+          <ArrowRight className="h-5 w-5 shrink-0 text-amber-400" />
         </button>
       )}
 
-      {/* Hero Suggested Routine */}
+      {/* Garraio-inspired Featured Hero Pass Card */}
       <section
-        className={`relative overflow-hidden rounded-3xl border p-5 ${
-          isHome
-            ? 'border-sky-500/30 bg-gradient-to-br from-sky-500/15 via-white to-white dark:from-sky-500/15 dark:via-slate-900 dark:to-slate-950'
-            : 'border-emerald-500/30 bg-gradient-to-br from-emerald-500/15 via-white to-white dark:from-emerald-500/15 dark:via-slate-900 dark:to-slate-950'
-        }`}
+        className={`relative overflow-hidden rounded-[28px] p-5 text-white ${theme.heroCardClass}`}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-              isHome
-                ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300'
-                : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-            }`}
-          >
-            {isHome ? <Home className="h-3.5 w-3.5" /> : <Dumbbell className="h-3.5 w-3.5" />}
-            Siguiente en {isHome ? 'Casa' : 'Gimnasio'}
+        {/* Soft specular top-right sheen */}
+        <div className="pointer-events-none absolute -top-14 -right-14 h-44 w-44 rounded-full bg-white/15 blur-2xl" />
+
+        <div className="relative flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-bold backdrop-blur-md">
+            {theme.isHome ? <Home className="h-3.5 w-3.5" /> : <Dumbbell className="h-3.5 w-3.5" />}
+            Siguiente en {theme.label}
           </span>
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Hola, {settings.userName}
-          </span>
+          {suggestedRoutine && (
+            <span className="text-xs font-semibold text-white/80 tabular-nums">
+              {suggestedRoutine.exercises.length} ej · {totalSuggestedSets} series
+            </span>
+          )}
         </div>
 
         {suggestedRoutine ? (
-          <>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight">
+          <div className="relative mt-3.5">
+            <h3 className="text-2xl font-extrabold leading-tight tracking-tight">
               {suggestedRoutine.name}
-            </h2>
+            </h3>
             {suggestedRoutine.description && (
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                {suggestedRoutine.description}
-              </p>
+              <p className="mt-1 text-xs text-white/80">{suggestedRoutine.description}</p>
             )}
 
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {suggestedRoutine.exercises.slice(0, 4).map((item) => (
-                <span
+            {/* Inner translucent list panel (like Garraio departures list inside hero card) */}
+            <div className="mt-4 divide-y divide-white/10 rounded-2xl border border-white/15 bg-black/20 px-3.5 py-1 backdrop-blur-md">
+              {suggestedRoutine.exercises.slice(0, 4).map((item, idx) => (
+                <div
                   key={item.id}
-                  className="rounded-lg bg-white/80 px-2 py-1 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900/80 dark:text-slate-300 dark:ring-slate-800"
+                  className="flex items-center justify-between gap-2 py-2 text-xs"
                 >
-                  {exercisesById.get(item.exerciseId)?.name ?? item.exerciseId}
-                </span>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/15 text-[10px] font-bold tabular-nums">
+                      {idx + 1}
+                    </span>
+                    <span className="truncate font-medium text-white/95">
+                      {exercisesById.get(item.exerciseId)?.name ?? item.exerciseId}
+                    </span>
+                  </div>
+                  <span className="shrink-0 font-bold text-white/90 tabular-nums">
+                    {item.targetSets}×
+                    {item.targetReps ??
+                      (item.targetDurationSec ? `${item.targetDurationSec}s` : '')}
+                  </span>
+                </div>
               ))}
               {suggestedRoutine.exercises.length > 4 && (
-                <span className="rounded-lg bg-white/60 px-2 py-1 text-[11px] text-slate-500 dark:bg-slate-900/60 dark:text-slate-400">
-                  +{suggestedRoutine.exercises.length - 4} más
-                </span>
+                <div className="py-1.5 text-center text-[11px] font-medium text-white/70">
+                  +{suggestedRoutine.exercises.length - 4} ejercicios adicionales
+                </div>
               )}
             </div>
 
-            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+            {/* Liquid Glass Pill CTAs */}
+            <div className="mt-4 flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => onStartRoutine(suggestedRoutine)}
-                className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-5 text-sm font-bold shadow-lg transition active:scale-[0.98] ${
-                  isHome
-                    ? 'bg-sky-500 text-white shadow-sky-500/20 hover:bg-sky-400'
-                    : 'bg-emerald-500 text-slate-950 shadow-emerald-500/20 hover:bg-emerald-400'
-                }`}
+                className="glass-btn-hero inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full px-5 text-sm font-extrabold tracking-tight transition active:scale-[0.97]"
               >
-                <Play className="h-4 w-4 fill-current" />
-                Empezar rutina sugerida
+                <span>Empezar rutina</span>
+                <ChevronsRight className="h-4 w-4" />
               </button>
 
               <button
                 type="button"
                 onClick={onStartFreeWorkout}
-                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white/90 px-4 text-xs font-bold text-slate-700 transition hover:bg-white active:scale-[0.98] dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-200"
+                className="inline-flex min-h-12 items-center justify-center gap-1 rounded-full border border-white/25 bg-black/25 px-4 text-xs font-bold text-white backdrop-blur-md transition hover:bg-black/35 active:scale-[0.97]"
               >
                 <Plus className="h-4 w-4" />
-                Sesión libre
+                <span>Libre</span>
               </button>
             </div>
-          </>
+          </div>
         ) : (
-          <div className="mt-3 space-y-3">
-            <h2 className="text-xl font-bold">Sin rutinas para este entorno</h2>
+          <div className="relative mt-4 space-y-3">
+            <h3 className="text-xl font-bold">Sin rutinas para {theme.label}</h3>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={onStartFreeWorkout}
-                className="min-h-11 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-slate-950"
+                className="glass-btn-hero min-h-11 rounded-full px-5 text-xs font-bold"
               >
-                Empezar sesión libre
+                Sesión libre
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate('routines')}
-                className="min-h-11 rounded-xl border border-slate-200 px-4 text-xs font-semibold dark:border-slate-800"
+                onClick={onOpenSurveyWizard}
+                className="min-h-11 rounded-full border border-white/25 bg-black/20 px-4 text-xs font-bold"
               >
-                Ver rutinas
+                Crear por encuesta
               </button>
             </div>
           </div>
         )}
       </section>
 
-      {/* Weekly Habit & Streak */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/90 dark:bg-slate-900/70">
+      {/* Weekly Habit Ticket Card (Garraio ticket + circular weekday toggles) */}
+      <section className="glass-card rounded-[26px] p-5">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-500">
+          <div className="flex items-center gap-3">
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-2xl ${theme.badgeClass}`}
+            >
               <CalendarCheck className="h-5 w-5" />
             </div>
             <div>
@@ -249,35 +271,30 @@ export function TodayPage({
             </div>
           </div>
           <div className="text-right tabular-nums">
-            <span className="text-2xl font-bold">{weekInfo.count}</span>
+            <span className="text-2xl font-extrabold">{weekInfo.count}</span>
             <span className="text-sm text-slate-500 dark:text-slate-400">
-              {' '}
-              / {settings.weeklyGoalDays} días
+              /{settings.weeklyGoalDays}
             </span>
+            <p className="text-[10px] font-bold text-slate-400 uppercase">{progressPct}%</p>
           </div>
         </div>
 
-        <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-          <div
-            className={`h-full rounded-full transition-all duration-500 ${
-              isHome ? 'bg-sky-500' : 'bg-emerald-500'
-            }`}
-            style={{ width: `${Math.max(4, progressPct)}%` }}
-          />
-        </div>
+        <div className="ticket-divider my-4" />
 
-        <div className="mt-4 grid grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-7 gap-1.5">
           {weekInfo.days.map((d) => (
             <div
               key={d.iso}
-              className={`flex flex-col items-center rounded-xl py-2 text-xs font-bold ${
+              className={`flex aspect-square max-h-11 flex-col items-center justify-center rounded-full text-xs font-bold transition ${
                 d.done
-                  ? isHome
-                    ? 'bg-sky-500 text-white'
-                    : 'bg-emerald-500 text-slate-950'
+                  ? `${theme.glassBtnClass}`
                   : d.isToday
-                    ? 'border border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
-                    : 'bg-slate-100 text-slate-400 dark:bg-slate-950 dark:text-slate-500'
+                    ? `border-2 ${
+                        theme.isHome
+                          ? 'border-sky-400/70 bg-sky-500/15 text-sky-600 dark:text-sky-300'
+                          : 'border-rose-400/70 bg-rose-500/15 text-rose-600 dark:text-rose-300'
+                      }`
+                    : 'bg-slate-200/70 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400'
               }`}
             >
               <span>{d.label}</span>
@@ -286,20 +303,22 @@ export function TodayPage({
         </div>
       </section>
 
-      {/* Quick Survey CTA */}
+      {/* Quick Survey CTA (Liquid Glass card) */}
       <button
         type="button"
         onClick={onOpenSurveyWizard}
-        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-sky-500/50 active:scale-[0.99] dark:border-slate-800/90 dark:bg-slate-900/70"
+        className="glass-card flex w-full items-center justify-between gap-3 rounded-[24px] p-4 text-left transition hover:border-white/25 active:scale-[0.98]"
       >
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-500">
+          <span
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${theme.glassBtnClass}`}
+          >
             <Sparkles className="h-5 w-5" />
           </span>
           <div className="min-w-0">
             <p className="text-sm font-bold">Crear plan a medida (encuesta)</p>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Genera tu rutina popular ideal según días, objetivo, tiempo y equipo
+              PPL, Torso/Pierna, PHUL o Casa según tus días y objetivo
             </p>
           </div>
         </div>
@@ -309,17 +328,17 @@ export function TodayPage({
       {/* Recent sessions or quick links */}
       {recentSessions.length > 0 ? (
         <section className="space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold">Últimos entrenamientos</h3>
+          <div className="flex items-center justify-between px-0.5">
+            <h3 className="text-sm font-bold">Actividad reciente</h3>
             <button
               type="button"
               onClick={() => onNavigate('progress')}
-              className="text-xs font-semibold text-emerald-600 dark:text-emerald-400"
+              className={`text-xs font-bold ${theme.accentText}`}
             >
               Ver todo
             </button>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {recentSessions.map((s) => {
               const vol = computeSessionVolume(s);
               const sets = computeSessionCompletedSets(s);
@@ -327,27 +346,24 @@ export function TodayPage({
                 (acc, ex) => acc + ex.sets.filter((st) => st.isPR).length,
                 0,
               );
+              const sTheme = getEnvTheme(s.environment);
               return (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => onNavigate('progress')}
-                  className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left transition hover:border-emerald-500/40 dark:border-slate-800/90 dark:bg-slate-900/70"
+                  className="glass-card flex w-full items-center justify-between gap-3 rounded-[22px] p-4 text-left transition active:scale-[0.98]"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                          s.environment === 'home'
-                            ? 'bg-sky-500/15 text-sky-600 dark:text-sky-300'
-                            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                        }`}
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${sTheme.badgeClass}`}
                       >
-                        {s.environment === 'home' ? 'Casa' : 'Gym'}
+                        {sTheme.label}
                       </span>
-                      <p className="truncate text-sm font-semibold">{s.routineName}</p>
+                      <p className="truncate text-sm font-bold">{s.routineName}</p>
                     </div>
-                    <p className="mt-1 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    <p className="mt-1 flex items-center gap-2 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
                       <span>
                         {new Date(s.startedAt).toLocaleDateString('es-ES', {
                           weekday: 'short',
@@ -355,54 +371,54 @@ export function TodayPage({
                           month: 'short',
                         })}
                       </span>
-                      <span>·</span>
                       <span className="inline-flex items-center gap-0.5">
                         <Clock className="h-3 w-3" />
                         {formatDurationCompact(s.durationSec)}
                       </span>
-                      <span>·</span>
                       <span>{sets} series</span>
-                      {vol > 0 && <span>· {vol.toLocaleString('es-ES')} kg</span>}
                     </p>
                   </div>
-                  {prCount > 0 && (
-                    <span className="shrink-0 rounded-lg bg-amber-500/15 px-2 py-1 text-[11px] font-bold text-amber-600 dark:text-amber-300">
-                      {prCount} PR
-                    </span>
-                  )}
+                  <div className="shrink-0 text-right tabular-nums">
+                    {vol > 0 && (
+                      <p className="text-sm font-extrabold">
+                        {vol.toLocaleString('es-ES')} <span className="text-[10px] font-semibold text-slate-400">kg</span>
+                      </p>
+                    )}
+                    {prCount > 0 && (
+                      <span className="inline-block rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-300">
+                        {prCount} PR ★
+                      </span>
+                    )}
+                  </div>
                 </button>
               );
             })}
           </div>
         </section>
       ) : (
-        <section className="grid gap-3 sm:grid-cols-2">
+        <section className="grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => onNavigate('routines')}
-            className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-emerald-500/50 dark:border-slate-800/90 dark:bg-slate-900/70"
+            className="glass-card rounded-[22px] p-4 text-left transition active:scale-[0.98]"
           >
-            <div>
-              <p className="text-sm font-semibold">8 plantillas Casa y Gimnasio</p>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Edítalas o crea tus propias rutinas en segundos
-              </p>
-            </div>
-            <ArrowRight className="h-5 w-5 text-slate-400" />
+            <p className="text-2xl font-extrabold tabular-nums">{routines.length}</p>
+            <p className="mt-1 text-xs font-bold">Rutinas listas</p>
+            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+              PPL, Torso/Pierna y Casa
+            </p>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('exercises')}
-            className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-sky-500/50 dark:border-slate-800/90 dark:bg-slate-900/70"
+            className="glass-card rounded-[22px] p-4 text-left transition active:scale-[0.98]"
           >
-            <div>
-              <p className="text-sm font-semibold">Explorar {allExercises.length} ejercicios</p>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Fotos inicio/fin, mapa muscular SVG y técnica offline
-              </p>
-            </div>
-            <ArrowRight className="h-5 w-5 text-slate-400" />
+            <p className="text-2xl font-extrabold tabular-nums">{allExercises.length}</p>
+            <p className="mt-1 text-xs font-bold">Ejercicios offline</p>
+            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+              Fotos y mapa muscular
+            </p>
           </button>
         </section>
       )}

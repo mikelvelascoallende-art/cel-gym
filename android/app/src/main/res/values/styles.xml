@@ -2,9 +2,9 @@
 <resources>
 
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.DarkActionBar">
-        <item name="colorPrimary">#10B981</item>
-        <item name="colorPrimaryDark">#090D16</item>
-        <item name="colorAccent">#10B981</item>
+        <item name="colorPrimary">#E11D48</item>
+        <item name="colorPrimaryDark">#141720</item>
+        <item name="colorAccent">#E11D48</item>
     </style>
 
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
@@ -14,7 +14,7 @@
     </style>
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#090D16</item>
+        <item name="windowSplashScreenBackground">#141720</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_celgym_foreground</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>

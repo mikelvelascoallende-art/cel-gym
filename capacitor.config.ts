@@ -5,17 +5,17 @@ const config: CapacitorConfig = {
   appName: 'Cel-gym',
   webDir: 'dist',
   android: {
-    backgroundColor: '#090d16',
+    backgroundColor: '#141720',
     allowMixedContent: false,
   },
   plugins: {
     LocalNotifications: {
       smallIcon: 'ic_stat_celgym',
-      iconColor: '#10b981',
+      iconColor: '#e11d48',
     },
     StatusBar: {
       style: 'DARK',
-      backgroundColor: '#090d16',
+      backgroundColor: '#141720',
     },
   },
 };

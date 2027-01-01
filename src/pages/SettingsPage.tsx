@@ -38,6 +38,8 @@ import {
 import { exportCsvFile } from '../utils/routineShare';
 import { exportSessionsToCsv, formatIsoDateLocal } from '../utils/stats';
 
+import { getEnvTheme } from '../utils/theme';
+
 interface SettingsPageProps {
   settings: UserSettings;
   sessions: WorkoutSession[];
@@ -59,6 +61,7 @@ export function SettingsPage({
 
   const selectedEquipment =
     equipmentTab === 'home' ? settings.homeEquipment : settings.gymEquipment;
+  const theme = getEnvTheme(settings.activeEnvironment);
 
   const showNotice = (msg: string) => {
     setErrorMessage(null);
@@ -156,28 +159,28 @@ export function SettingsPage({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="w-full min-w-0 max-w-full space-y-5 overflow-x-clip">
       <div>
-        <h2 className="text-xl font-bold tracking-tight">Ajustes</h2>
+        <h2 className="text-2xl font-extrabold tracking-tight">Ajustes</h2>
         <p className="text-xs text-slate-500 dark:text-slate-400">
           Configuración local independiente por dispositivo · 100% offline.
         </p>
       </div>
 
       {statusMessage && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+        <div className="glass-card rounded-2xl border-emerald-500/35 bg-emerald-500/12 px-4 py-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
           {statusMessage}
         </div>
       )}
       {errorMessage && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs font-medium text-red-700 dark:text-red-300">
+        <div className="glass-card rounded-2xl border-rose-500/35 bg-rose-500/12 px-4 py-3 text-xs font-semibold text-rose-700 dark:text-rose-300">
           {errorMessage}
         </div>
       )}
 
       {/* Profile & Theme */}
-      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70">
-        <h3 className="text-sm font-semibold">Perfil y apariencia</h3>
+      <section className="glass-card space-y-4 rounded-[24px] p-4">
+        <h3 className="text-sm font-bold">Perfil y apariencia</h3>
 
         <div className="space-y-1.5">
           <label htmlFor="userName" className="text-xs text-slate-500 dark:text-slate-400">
@@ -192,12 +195,12 @@ export function SettingsPage({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void handleSaveName();
               }}
-              className="min-h-11 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm outline-none focus:border-emerald-500 dark:border-slate-800 dark:bg-slate-950"
+              className={`min-h-11 flex-1 rounded-full border border-slate-200 bg-white/70 px-4 text-sm outline-none dark:border-white/[0.12] dark:bg-white/[0.06] ${theme.ringAccent}`}
             />
             <button
               type="button"
               onClick={() => void handleSaveName()}
-              className="min-h-11 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 active:scale-95"
+              className={`min-h-11 rounded-full px-5 text-xs font-bold transition active:scale-95 ${theme.glassBtnClass}`}
             >
               Guardar
             </button>
@@ -206,18 +209,18 @@ export function SettingsPage({
 
         <div className="flex items-center justify-between gap-3 pt-1">
           <div>
-            <p className="text-sm font-medium">Tema visual</p>
+            <p className="text-sm font-semibold">Tema visual</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Oscuro deportivo por defecto o modo claro
+              Grafito oscuro con cristal o modo claro
             </p>
           </div>
-          <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-950">
+          <div className="inline-flex rounded-full border border-slate-200 bg-slate-100/80 p-1 dark:border-white/[0.12] dark:bg-white/[0.06]">
             <button
               type="button"
               onClick={() => void onUpdateSettings({ theme: 'dark' })}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 settings.theme === 'dark'
-                  ? 'bg-slate-800 text-white shadow-sm'
+                  ? theme.glassBtnClass
                   : 'text-slate-500'
               }`}
             >
@@ -227,7 +230,7 @@ export function SettingsPage({
             <button
               type="button"
               onClick={() => void onUpdateSettings({ theme: 'light' })}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 settings.theme === 'light'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-400'
@@ -241,8 +244,8 @@ export function SettingsPage({
       </section>
 
       {/* Training preferences */}
-      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70">
-        <h3 className="text-sm font-semibold">Entrenamiento y avisos</h3>
+      <section className="glass-card space-y-4 rounded-[24px] p-4">
+        <h3 className="text-sm font-bold">Entrenamiento y avisos</h3>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -258,7 +261,7 @@ export function SettingsPage({
               onChange={(e) =>
                 void onUpdateSettings({ weeklyGoalDays: Number(e.target.value) })
               }
-              className="w-full accent-emerald-500"
+              className={`w-full ${theme.sliderAccent}`}
             />
           </div>
 
@@ -276,7 +279,7 @@ export function SettingsPage({
               onChange={(e) =>
                 void onUpdateSettings({ defaultRestSeconds: Number(e.target.value) })
               }
-              className="w-full accent-emerald-500"
+              className={`w-full ${theme.sliderAccent}`}
             />
           </div>
         </div>
@@ -285,10 +288,8 @@ export function SettingsPage({
           <button
             type="button"
             onClick={() => void onUpdateSettings({ soundEnabled: !settings.soundEnabled })}
-            className={`flex min-h-11 items-center justify-between rounded-xl border px-3.5 text-xs font-semibold transition ${
-              settings.soundEnabled
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-950'
+            className={`flex min-h-11 items-center justify-between rounded-2xl px-4 text-xs font-bold transition active:scale-[0.98] ${
+              settings.soundEnabled ? theme.pillActiveClass : 'glass-btn-neutral opacity-75'
             }`}
           >
             <span className="flex items-center gap-2">
@@ -305,10 +306,8 @@ export function SettingsPage({
               await onUpdateSettings({ hapticsEnabled: next });
               if (next) await triggerHapticSuccess(true);
             }}
-            className={`flex min-h-11 items-center justify-between rounded-xl border px-3.5 text-xs font-semibold transition ${
-              settings.hapticsEnabled
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-950'
+            className={`flex min-h-11 items-center justify-between rounded-2xl px-4 text-xs font-bold transition active:scale-[0.98] ${
+              settings.hapticsEnabled ? theme.pillActiveClass : 'glass-btn-neutral opacity-75'
             }`}
           >
             <span className="flex items-center gap-2">
@@ -321,48 +320,48 @@ export function SettingsPage({
       </section>
 
       {/* Equipment Profile Editor */}
-      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70">
+      <section className="glass-card space-y-3 rounded-[24px] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold">Equipamiento por entorno</h3>
+            <h3 className="text-sm font-bold">Equipamiento por entorno</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Define qué tienes en casa y en tu gimnasio para el filtrado y sustituciones.
+              Define qué tienes en casa y en tu gimnasio para filtros y sustituciones.
             </p>
           </div>
           <button
             type="button"
             onClick={() => void handleResetEquipment()}
-            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="glass-btn-neutral inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Restablecer
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-slate-950">
+        <div className="grid grid-cols-2 gap-1.5 rounded-full border border-slate-200 bg-slate-100/80 p-1 dark:border-white/[0.12] dark:bg-white/[0.06]">
           <button
             type="button"
             onClick={() => setEquipmentTab('home')}
-            className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition ${
+            className={`flex min-h-9 items-center justify-center gap-1.5 rounded-full text-xs font-bold transition ${
               equipmentTab === 'home'
-                ? 'bg-sky-500 text-white shadow-sm'
+                ? 'glass-btn-home'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
             <Home className="h-3.5 w-3.5" />
-            Perfil Casa ({settings.homeEquipment.length})
+            Casa ({settings.homeEquipment.length})
           </button>
           <button
             type="button"
             onClick={() => setEquipmentTab('gym')}
-            className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition ${
+            className={`flex min-h-9 items-center justify-center gap-1.5 rounded-full text-xs font-bold transition ${
               equipmentTab === 'gym'
-                ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                ? 'glass-btn-gym'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
             <Dumbbell className="h-3.5 w-3.5" />
-            Perfil Gimnasio ({settings.gymEquipment.length})
+            Gimnasio ({settings.gymEquipment.length})
           </button>
         </div>
 
@@ -370,28 +369,27 @@ export function SettingsPage({
           {EQUIPMENT_CATALOG.map((item) => {
             const active = selectedEquipment.includes(item.id);
             const locked = item.id === 'bodyweight';
+            const eqTheme = getEnvTheme(equipmentTab);
             return (
               <button
                 key={item.id}
                 type="button"
                 disabled={locked}
                 onClick={() => void handleToggleEquipment(item.id)}
-                className={`flex min-h-11 items-center justify-between rounded-xl border px-3.5 text-left text-xs font-medium transition ${
+                className={`flex min-h-11 items-center justify-between rounded-2xl px-3.5 text-left text-xs font-semibold transition ${
                   active
-                    ? equipmentTab === 'home'
-                      ? 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-200'
-                      : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200'
-                    : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400'
-                } ${locked ? 'opacity-80' : 'active:scale-[0.99]'}`}
+                    ? eqTheme.pillActiveClass
+                    : 'border border-slate-200/80 bg-slate-50/70 text-slate-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-400'
+                } ${locked ? 'opacity-80' : 'active:scale-[0.98]'}`}
               >
                 <span>{item.label}</span>
                 <span
-                  className={`flex h-5 w-5 items-center justify-center rounded-md border ${
+                  className={`flex h-5 w-5 items-center justify-center rounded-full border ${
                     active
                       ? equipmentTab === 'home'
-                        ? 'border-sky-500 bg-sky-500 text-white'
-                        : 'border-emerald-500 bg-emerald-500 text-slate-950'
-                      : 'border-slate-300 dark:border-slate-700'
+                        ? 'border-sky-400 bg-sky-500 text-white'
+                        : 'border-rose-400 bg-rose-500 text-white'
+                      : 'border-slate-300 dark:border-slate-600'
                   }`}
                 >
                   {active && <Check className="h-3.5 w-3.5 stroke-[3]" />}
@@ -403,9 +401,9 @@ export function SettingsPage({
       </section>
 
       {/* Backups & Data */}
-      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70">
+      <section className="glass-card space-y-3 rounded-[24px] p-4">
         <div>
-          <h3 className="text-sm font-semibold">Copias de seguridad y datos</h3>
+          <h3 className="text-sm font-bold">Copias de seguridad y datos</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Respalda o transfiere tus datos entre móvil y PC sin servidores externos.
           </p>
@@ -415,7 +413,7 @@ export function SettingsPage({
           <button
             type="button"
             onClick={() => void handleExportBackup()}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white transition hover:bg-slate-800 active:scale-95 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
+            className={`flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-xs font-bold transition active:scale-95 ${theme.glassBtnClass}`}
           >
             <Download className="h-4 w-4" />
             Exportar copia JSON
@@ -424,7 +422,7 @@ export function SettingsPage({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
+            className="glass-btn-neutral flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-xs font-bold transition active:scale-95"
           >
             <Upload className="h-4 w-4" />
             Importar copia JSON
@@ -440,7 +438,7 @@ export function SettingsPage({
           <button
             type="button"
             onClick={() => void handleExportCsv()}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
+            className="glass-btn-neutral flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-xs font-bold transition active:scale-95"
           >
             <FileSpreadsheet className="h-4 w-4" />
             Exportar historial CSV
@@ -449,7 +447,7 @@ export function SettingsPage({
           <button
             type="button"
             onClick={() => void handleRestoreTemplates()}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
+            className="glass-btn-neutral flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-xs font-bold transition active:scale-95"
           >
             <RotateCcw className="h-4 w-4" />
             Restaurar plantillas Casa/Gym
@@ -458,12 +456,12 @@ export function SettingsPage({
       </section>
 
       {/* Diagnostics */}
-      <section className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-100/70 px-4 py-3 text-xs text-slate-500 dark:border-slate-800/80 dark:bg-slate-900/40 dark:text-slate-400">
+      <section className="glass-card flex items-center justify-between rounded-full px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
         <span className="flex items-center gap-2">
           <Smartphone className="h-4 w-4" />
           Plataforma: {isNativeAndroid() ? 'Android APK (Capacitor)' : 'Navegador Web / PC'}
         </span>
-        <span className="font-mono">v1.1.0</span>
+        <span className="font-mono font-bold">v1.2.0</span>
       </section>
     </div>
   );

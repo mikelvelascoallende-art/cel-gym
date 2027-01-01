@@ -16,7 +16,7 @@ export async function syncNativeStatusBar(theme: ThemeMode): Promise<void> {
       style: theme === 'dark' ? Style.Dark : Style.Light,
     });
     await StatusBar.setBackgroundColor({
-      color: theme === 'dark' ? '#090d16' : '#f8fafc',
+      color: theme === 'dark' ? '#141720' : '#f3f5fa',
     });
   } catch {
     // Ignore on platforms where StatusBar plugin is unavailable
