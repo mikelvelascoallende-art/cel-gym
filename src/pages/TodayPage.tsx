@@ -9,6 +9,7 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import type { TabId } from '../components/Layout';
 import type { Exercise, Routine, UserSettings, WorkoutSession } from '../types/models';
@@ -32,6 +33,7 @@ interface TodayPageProps {
   onResumeDraft: () => void;
   onStartRoutine: (routine: Routine) => void;
   onStartFreeWorkout: () => void;
+  onOpenSurveyWizard: () => void;
   onNavigate: (tab: TabId) => void;
 }
 
@@ -47,6 +49,7 @@ export function TodayPage({
   onResumeDraft,
   onStartRoutine,
   onStartFreeWorkout,
+  onOpenSurveyWizard,
   onNavigate,
 }: TodayPageProps) {
   const isHome = settings.activeEnvironment === 'home';
@@ -282,6 +285,26 @@ export function TodayPage({
           ))}
         </div>
       </section>
+
+      {/* Quick Survey CTA */}
+      <button
+        type="button"
+        onClick={onOpenSurveyWizard}
+        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-sky-500/50 active:scale-[0.99] dark:border-slate-800/90 dark:bg-slate-900/70"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-500">
+            <Sparkles className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold">Crear plan a medida (encuesta)</p>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Genera tu rutina popular ideal según días, objetivo, tiempo y equipo
+            </p>
+          </div>
+        </div>
+        <ArrowRight className="h-5 w-5 shrink-0 text-slate-400" />
+      </button>
 
       {/* Recent sessions or quick links */}
       {recentSessions.length > 0 ? (

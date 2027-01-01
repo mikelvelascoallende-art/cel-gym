@@ -87,7 +87,7 @@ export function ExercisesPage({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="w-full min-w-0 max-w-full space-y-4 overflow-x-clip">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -192,8 +192,8 @@ export function ExercisesPage({
       )}
 
       {/* Horizontal muscle & modality chips */}
-      <div className="space-y-2">
-        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
+      <div className="w-full min-w-0 max-w-full space-y-2">
+        <div className="no-scrollbar flex w-full max-w-full gap-1.5 overflow-x-auto pb-1">
           <button
             type="button"
             onClick={() => setSelectedMuscle(null)}
@@ -271,7 +271,7 @@ export function ExercisesPage({
       </div>
 
       {/* Exercise list */}
-      <div className="grid gap-2.5 sm:grid-cols-2">
+      <div className="grid w-full min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
         {displayedExercises.map((ex) => {
           const thumb = ex.images?.[0];
           return (
@@ -279,7 +279,7 @@ export function ExercisesPage({
               key={ex.id}
               type="button"
               onClick={() => setActiveExercise(ex)}
-              className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left transition hover:border-emerald-500/50 active:scale-[0.99] dark:border-slate-800/90 dark:bg-slate-900/70"
+              className="group flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-left transition hover:border-emerald-500/50 active:scale-[0.99] dark:border-slate-800/90 dark:bg-slate-900/70"
             >
               <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-950/90 ring-1 ring-slate-200 dark:ring-slate-800">
                 {thumb ? (
@@ -294,9 +294,11 @@ export function ExercisesPage({
                 )}
               </div>
 
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <h3 className="truncate text-sm font-bold leading-snug">{ex.name}</h3>
+              <div className="min-w-0 flex-1 overflow-hidden">
+                <div className="flex items-start gap-1.5">
+                  <h3 className="line-clamp-2 min-w-0 flex-1 break-words text-sm font-bold leading-snug">
+                    {ex.name}
+                  </h3>
                   {ex.isCustom && (
                     <span className="shrink-0 rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-bold text-violet-600 dark:text-violet-300">
                       Propio

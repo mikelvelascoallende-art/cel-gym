@@ -7,11 +7,13 @@ import {
   Play,
   Plus,
   Share2,
+  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { RoutineEditorModal } from '../components/RoutineEditorModal';
-import type { Exercise, Routine, UserSettings } from '../types/models';
+import { RoutineWizardModal } from '../components/RoutineWizardModal';
+import type { EnvironmentType, Exercise, Routine, UserSettings } from '../types/models';
 import { exportSingleRoutine, parseImportedRoutine } from '../utils/routineShare';
 
 interface RoutinesPageProps {
@@ -19,6 +21,12 @@ interface RoutinesPageProps {
   routines: Routine[];
   allExercises: Exercise[];
   onSaveRoutine: (routine: Routine) => Promise<void>;
+  onApplyGeneratedPlan: (options: {
+    routines: Routine[];
+    mode: 'append' | 'replace_env';
+    updateWeeklyGoalDays?: number;
+    targetEnvironments: EnvironmentType[];
+  }) => Promise<void>;
   onDeleteRoutine: (id: string) => Promise<void>;
   onStartRoutine: (routine: Routine) => void;
   onStartFreeWorkout: () => void;
@@ -31,6 +39,7 @@ export function RoutinesPage({
   routines,
   allExercises,
   onSaveRoutine,
+  onApplyGeneratedPlan,
   onDeleteRoutine,
   onStartRoutine,
   onStartFreeWorkout,
@@ -38,6 +47,7 @@ export function RoutinesPage({
   const [envFilter, setEnvFilter] = useState<EnvFilter>(settings.activeEnvironment);
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
   const [showEditor, setShowEditor] = useState(false);
+  const [showWizard, setShowWizard] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement | null>(null);
 
@@ -101,17 +111,26 @@ export function RoutinesPage({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="w-full min-w-0 max-w-full space-y-4 overflow-x-clip">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <h2 className="text-xl font-bold tracking-tight">Rutinas</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Plantillas editables y rutinas propias · Comparte rutinas JSON sin mezclar historiales
+            Splits populares, encuesta personalizada y exportación JSON
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setShowWizard(true)}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-sky-500 px-3.5 text-xs font-bold text-white hover:bg-sky-400 active:scale-95"
+          >
+            <Sparkles className="h-4 w-4" />
+            Crear con encuesta
+          </button>
+
           <button
             type="button"
             onClick={() => importRef.current?.click()}
@@ -137,7 +156,7 @@ export function RoutinesPage({
             className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 active:scale-95"
           >
             <Plus className="h-4 w-4" />
-            Nueva rutina
+            Manual
           </button>
         </div>
       </div>
@@ -184,13 +203,13 @@ export function RoutinesPage({
       </div>
 
       {/* Routines Grid */}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
         {filteredRoutines.map((routine) => {
           const totalSets = routine.exercises.reduce((acc, e) => acc + e.targetSets, 0);
           return (
             <article
               key={routine.id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70"
+              className="flex w-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -345,6 +364,24 @@ export function RoutinesPage({
             setShowEditor(false);
             setEditingRoutine(null);
             setNotice(`Rutina "${routine.name}" guardada.`);
+          }}
+        />
+      )}
+
+      {showWizard && (
+        <RoutineWizardModal
+          defaultEnvironment={settings.activeEnvironment}
+          defaultWeeklyGoal={settings.weeklyGoalDays}
+          allExercises={allExercises}
+          homeEquipment={settings.homeEquipment}
+          gymEquipment={settings.gymEquipment}
+          onClose={() => setShowWizard(false)}
+          onApplyPlan={async (options) => {
+            await onApplyGeneratedPlan(options);
+            setShowWizard(false);
+            setNotice(
+              `Plan creado (${options.routines.length} rutinas adaptadas a tu encuesta).`,
+            );
           }}
         />
       )}

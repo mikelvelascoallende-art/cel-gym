@@ -384,7 +384,7 @@ export function ActiveWorkoutView({
     : null;
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Top sticky workout bar */}
       <header className="pt-safe sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 pb-3 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-2">

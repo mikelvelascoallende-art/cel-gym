@@ -1,10 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ActiveWorkoutView } from './components/ActiveWorkoutView';
 import { Layout, type TabId } from './components/Layout';
+import { RoutineWizardModal } from './components/RoutineWizardModal';
 import { WorkoutSummaryModal } from './components/WorkoutSummaryModal';
 import { mergeExercises } from './data/exercises';
 import {
   type ActiveWorkoutDraft,
+  applyGeneratedPlan,
   clearActiveWorkoutDraft,
   db,
   deleteBodyMetric,
@@ -60,6 +62,7 @@ export function App() {
     session: WorkoutSession;
     prs: DetectedPR[];
   } | null>(null);
+  const [showGlobalWizard, setShowGlobalWizard] = useState(false);
 
   const allExercises = useMemo(
     () => mergeExercises(customExercises),
@@ -266,6 +269,23 @@ export function App() {
     setPendingSummary(null);
   };
 
+  const handleApplyGeneratedPlan = async (options: {
+    routines: Routine[];
+    mode: 'append' | 'replace_env';
+    updateWeeklyGoalDays?: number;
+    targetEnvironments: EnvironmentType[];
+  }) => {
+    await applyGeneratedPlan(
+      options.routines,
+      options.mode,
+      options.targetEnvironments,
+    );
+    if (options.updateWeeklyGoalDays) {
+      await handleUpdateSettings({ weeklyGoalDays: options.updateWeeklyGoalDays });
+    }
+    await loadAppState();
+  };
+
   if (!settings) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-slate-950 text-slate-300">
@@ -324,6 +344,7 @@ export function App() {
           onResumeDraft={() => setWorkoutViewOpen(true)}
           onStartRoutine={startRoutineWorkout}
           onStartFreeWorkout={startFreeWorkout}
+          onOpenSurveyWizard={() => setShowGlobalWizard(true)}
           onNavigate={setActiveTab}
         />
       )}
@@ -337,6 +358,7 @@ export function App() {
             await saveRoutine(r);
             await loadAppState();
           }}
+          onApplyGeneratedPlan={handleApplyGeneratedPlan}
           onDeleteRoutine={async (id) => {
             await deleteRoutine(id);
             await loadAppState();
@@ -396,6 +418,21 @@ export function App() {
           sessions={sessions}
           onUpdateSettings={handleUpdateSettings}
           onReloadAll={loadAppState}
+        />
+      )}
+      {showGlobalWizard && (
+        <RoutineWizardModal
+          defaultEnvironment={settings.activeEnvironment}
+          defaultWeeklyGoal={settings.weeklyGoalDays}
+          allExercises={allExercises}
+          homeEquipment={settings.homeEquipment}
+          gymEquipment={settings.gymEquipment}
+          onClose={() => setShowGlobalWizard(false)}
+          onApplyPlan={async (options) => {
+            await handleApplyGeneratedPlan(options);
+            setShowGlobalWizard(false);
+            setActiveTab('routines');
+          }}
         />
       )}
     </Layout>

@@ -183,3 +183,41 @@ test('Substitution engine prioritizes available home/band alternatives for gym b
   assert.equal(subs[0].availableInCurrentEnv, true);
   assert.ok(subs[0].exercise.primaryMuscles.includes('chest'));
 });
+
+test('Routine survey generator builds valid, equipment-compliant plans for Home, Gym, Hybrid and popular splits', async () => {
+  const gen = await import('../src/utils/routineGenerator.ts');
+  const exMod = await import('../src/data/exercises.ts');
+  const homeEq = ['bodyweight', 'mat', 'resistance_bands'];
+  const gymEq = [
+    'bodyweight', 'mat', 'resistance_bands', 'dumbbells', 'barbell',
+    'bench', 'pullup_bar', 'kettlebell', 'cable', 'machine', 'cardio_machine',
+  ];
+  const byId = new Map(catalog.map((e) => [e.id, e]));
+
+  const cases = [
+    { situation: 'home', goal: 'hypertrophy', daysPerWeek: 3, sessionMinutes: 45, experience: 'intermediate', preferredSplit: 'auto', focusArea: 'balanced', includeCardioFinisher: false, expectedDays: 3, expectedSplit: 'full_body' },
+    { situation: 'gym', goal: 'strength', daysPerWeek: 4, sessionMinutes: 60, experience: 'advanced', preferredSplit: 'auto', focusArea: 'legs_glutes', includeCardioFinisher: false, expectedDays: 4, expectedSplit: 'phul' },
+    { situation: 'hybrid', goal: 'fat_loss', daysPerWeek: 4, sessionMinutes: 30, experience: 'beginner', preferredSplit: 'upper_lower', focusArea: 'core_mobility', includeCardioFinisher: true, expectedDays: 4, expectedSplit: 'upper_lower' },
+    { situation: 'gym', goal: 'hypertrophy', daysPerWeek: 5, sessionMinutes: 45, experience: 'intermediate', preferredSplit: 'auto', focusArea: 'back_shoulders', includeCardioFinisher: false, expectedDays: 5, expectedSplit: 'ulppl' },
+    { situation: 'gym', goal: 'hypertrophy', daysPerWeek: 6, sessionMinutes: 45, experience: 'intermediate', preferredSplit: 'ppl', focusArea: 'upper_push', includeCardioFinisher: false, expectedDays: 6, expectedSplit: 'ppl' },
+  ];
+
+  for (const tc of cases) {
+    const plan = gen.generatePlanFromSurvey(tc, catalog, homeEq, gymEq);
+    assert.equal(plan.resolvedSplit, tc.expectedSplit);
+    assert.equal(plan.routines.length, tc.expectedDays);
+
+    for (const rt of plan.routines) {
+      assert.ok(rt.exercises.length >= 4, `Too few exercises in ${rt.name}`);
+      const eq = rt.environment === 'home' ? homeEq : gymEq;
+      for (const item of rt.exercises) {
+        const meta = byId.get(item.exerciseId);
+        assert.ok(meta, `Unknown exercise ${item.exerciseId}`);
+        assert.ok(
+          exMod.isExerciseAvailable(meta, eq),
+          `Exercise ${meta.name} not compatible with ${rt.environment} equipment!`,
+        );
+      }
+    }
+  }
+});

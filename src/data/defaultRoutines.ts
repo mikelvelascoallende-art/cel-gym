@@ -3,11 +3,11 @@ import type { Routine } from '../types/models';
 const NOW = '2026-01-01T00:00:00.000Z';
 
 export const DEFAULT_ROUTINES: Routine[] = [
-  // ===================== GIMNASIO =====================
+  // ===================== GIMNASIO: TORSO / PIERNA (4 DÍAS) =====================
   {
     id: 'tpl-gym-torso-a',
-    name: 'Torso A · Empuje y Tirón',
-    description: 'Fuerza e hipertrofia de tren superior equilibrada para gimnasio.',
+    name: 'Torso A · Empuje y Tirón (Upper/Lower)',
+    description: 'Fuerza e hipertrofia equilibrada de tren superior (split popular de 4 días).',
     environment: 'gym',
     rotationOrder: 1,
     isTemplate: true,
@@ -25,7 +25,7 @@ export const DEFAULT_ROUTINES: Routine[] = [
   },
   {
     id: 'tpl-gym-pierna-a',
-    name: 'Pierna A · Cuádriceps y Core',
+    name: 'Pierna A · Cuádriceps y Core (Upper/Lower)',
     description: 'Enfoque dominante de rodilla con estabilidad abdominal.',
     environment: 'gym',
     rotationOrder: 2,
@@ -79,6 +79,80 @@ export const DEFAULT_ROUTINES: Routine[] = [
     ],
   },
 
+  // ===================== GIMNASIO: PUSH / PULL / LEGS (PPL POPULAR) =====================
+  {
+    id: 'tpl-gym-ppl-push',
+    name: 'PPL · Empuje (Pecho, Hombro, Tríceps)',
+    description: 'Día de empuje del split Push/Pull/Legs basado en evidencia.',
+    environment: 'gym',
+    rotationOrder: 5,
+    isTemplate: true,
+    createdAt: NOW,
+    updatedAt: NOW,
+    exercises: [
+      { id: 'pp-1', exerciseId: 'bench-press-barbell', targetSets: 4, targetReps: '6–8', restSeconds: 120 },
+      { id: 'pp-2', exerciseId: 'seated-dumbbell-shoulder-press', targetSets: 3, targetReps: '8–10', restSeconds: 90 },
+      { id: 'pp-3', exerciseId: 'incline-dumbbell-press', targetSets: 3, targetReps: '8–12', restSeconds: 90 },
+      { id: 'pp-4', exerciseId: 'cable-crossover-high', targetSets: 3, targetReps: '12–15', restSeconds: 60 },
+      { id: 'pp-5', exerciseId: 'lateral-raise-dumbbell', targetSets: 4, targetReps: '12–15', restSeconds: 60 },
+      { id: 'pp-6', exerciseId: 'cable-overhead-triceps-rope', targetSets: 3, targetReps: '10–12', restSeconds: 60 },
+    ],
+  },
+  {
+    id: 'tpl-gym-ppl-pull',
+    name: 'PPL · Tirón (Espalda, Posterior, Bíceps)',
+    description: 'Día de tracción vertical y horizontal + deltoides posterior y bíceps.',
+    environment: 'gym',
+    rotationOrder: 6,
+    isTemplate: true,
+    createdAt: NOW,
+    updatedAt: NOW,
+    exercises: [
+      { id: 'pl-1', exerciseId: 'lat-pulldown-wide', targetSets: 4, targetReps: '8–10', restSeconds: 90 },
+      { id: 'pl-2', exerciseId: 'chest-supported-dumbbell-row', targetSets: 4, targetReps: '8–12', restSeconds: 90 },
+      { id: 'pl-3', exerciseId: 'seated-cable-row', targetSets: 3, targetReps: '10–12', restSeconds: 90 },
+      { id: 'pl-4', exerciseId: 'reverse-machine-flyes', targetSets: 3, targetReps: '12–15', restSeconds: 60 },
+      { id: 'pl-5', exerciseId: 'ez-bar-curl', targetSets: 3, targetReps: '8–12', restSeconds: 60 },
+      { id: 'pl-6', exerciseId: 'hammer-curl', targetSets: 3, targetReps: '10–12', restSeconds: 60 },
+    ],
+  },
+  {
+    id: 'tpl-gym-ppl-legs',
+    name: 'PPL · Pierna Completa y Core',
+    description: 'Cuádriceps, isquiotibiales, glúteos, gemelos y abdomen en un solo bloque.',
+    environment: 'gym',
+    rotationOrder: 7,
+    isTemplate: true,
+    createdAt: NOW,
+    updatedAt: NOW,
+    exercises: [
+      { id: 'pg-1', exerciseId: 'barbell-back-squat', targetSets: 4, targetReps: '6–8', restSeconds: 150 },
+      { id: 'pg-2', exerciseId: 'romanian-deadlift-barbell', targetSets: 3, targetReps: '8–10', restSeconds: 120 },
+      { id: 'pg-3', exerciseId: 'leg-press', targetSets: 3, targetReps: '10–12', restSeconds: 90 },
+      { id: 'pg-4', exerciseId: 'seated-leg-curl', targetSets: 3, targetReps: '10–15', restSeconds: 75 },
+      { id: 'pg-5', exerciseId: 'standing-calf-raise-machine', targetSets: 4, targetReps: '12–15', restSeconds: 60 },
+      { id: 'pg-6', exerciseId: 'cable-crunch', targetSets: 3, targetReps: '12–15', restSeconds: 60 },
+    ],
+  },
+  {
+    id: 'tpl-gym-fullbody',
+    name: 'Full Body Gimnasio · 3 días (Popular)',
+    description: 'Cuerpo completo eficiente con los grandes patrones básicos.',
+    environment: 'gym',
+    rotationOrder: 8,
+    isTemplate: true,
+    createdAt: NOW,
+    updatedAt: NOW,
+    exercises: [
+      { id: 'fb-1', exerciseId: 'barbell-back-squat', targetSets: 3, targetReps: '6–8', restSeconds: 120 },
+      { id: 'fb-2', exerciseId: 'bench-press-barbell', targetSets: 3, targetReps: '6–10', restSeconds: 120 },
+      { id: 'fb-3', exerciseId: 'lat-pulldown-wide', targetSets: 3, targetReps: '8–12', restSeconds: 90 },
+      { id: 'fb-4', exerciseId: 'dumbbell-rdl', targetSets: 3, targetReps: '10–12', restSeconds: 90 },
+      { id: 'fb-5', exerciseId: 'seated-dumbbell-shoulder-press', targetSets: 3, targetReps: '8–12', restSeconds: 75 },
+      { id: 'fb-6', exerciseId: 'seated-cable-row', targetSets: 3, targetReps: '10–12', restSeconds: 75 },
+    ],
+  },
+
   // ===================== CASA (PESO CORPORAL + ESTERILLA + BANDAS) =====================
   {
     id: 'tpl-home-fullbody-a',
@@ -121,7 +195,7 @@ export const DEFAULT_ROUTINES: Routine[] = [
   {
     id: 'tpl-home-torso',
     name: 'Torso Casa · Bandas y Calistenia',
-    description: 'Pecho, espalda, hombros y brazos con bandas elásticas y suelo.',
+    description: 'Pecho, espalda, hombros y brazos con bandas elásticas y suelo (Upper Casa).',
     environment: 'home',
     rotationOrder: 3,
     isTemplate: true,
@@ -138,11 +212,29 @@ export const DEFAULT_ROUTINES: Routine[] = [
     ],
   },
   {
+    id: 'tpl-home-pierna',
+    name: 'Pierna y Glúteo Casa · Bandas y Unilateral',
+    description: 'Tren inferior completo en casa sin máquinas (Lower Casa).',
+    environment: 'home',
+    rotationOrder: 4,
+    isTemplate: true,
+    createdAt: NOW,
+    updatedAt: NOW,
+    exercises: [
+      { id: 'hl-1', exerciseId: 'band-squat', targetSets: 4, targetReps: '12–15', restSeconds: 90 },
+      { id: 'hl-2', exerciseId: 'band-rdl', targetSets: 4, targetReps: '12–15', restSeconds: 90 },
+      { id: 'hl-3', exerciseId: 'bulgarian-split-squat-bw', targetSets: 3, targetReps: '10–12', restSeconds: 75 },
+      { id: 'hl-4', exerciseId: 'band-glute-bridge', targetSets: 4, targetReps: '15–20', restSeconds: 60 },
+      { id: 'hl-5', exerciseId: 'band-hamstring-curl', targetSets: 3, targetReps: '12–15', restSeconds: 60 },
+      { id: 'hl-6', exerciseId: 'single-leg-calf-raise-bw', targetSets: 3, targetReps: '12–15', restSeconds: 45 },
+    ],
+  },
+  {
     id: 'tpl-home-mobility-core',
     name: 'Movilidad, Core y Recuperación · Casa',
     description: 'Rutina de 20 minutos para días de recuperación activa o tras estudiar.',
     environment: 'home',
-    rotationOrder: 4,
+    rotationOrder: 5,
     isTemplate: true,
     createdAt: NOW,
     updatedAt: NOW,

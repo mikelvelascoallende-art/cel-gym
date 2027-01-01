@@ -115,6 +115,26 @@ export async function saveRoutine(routine: Routine): Promise<void> {
   });
 }
 
+export async function applyGeneratedPlan(
+  newRoutines: Routine[],
+  mode: 'append' | 'replace_env',
+  targetEnvironments: Array<'home' | 'gym'>,
+): Promise<void> {
+  await db.transaction('rw', db.routines, async () => {
+    if (mode === 'replace_env') {
+      const existing = await db.routines.toArray();
+      const envSet = new Set(targetEnvironments);
+      const idsToDelete = existing
+        .filter((r) => r.environment !== 'both' && envSet.has(r.environment))
+        .map((r) => r.id);
+      if (idsToDelete.length > 0) {
+        await db.routines.bulkDelete(idsToDelete);
+      }
+    }
+    await db.routines.bulkPut(newRoutines);
+  });
+}
+
 export async function deleteRoutine(id: string): Promise<void> {
   await db.routines.delete(id);
 }

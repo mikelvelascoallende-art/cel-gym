@@ -44,7 +44,7 @@ export function Layout({
   const isHome = settings.activeEnvironment === 'home';
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100 md:flex">
+    <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100 md:flex">
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:w-64 md:flex-col md:border-r md:border-slate-200 dark:md:border-slate-800/80 md:bg-white dark:md:bg-slate-950/90 md:px-4 md:py-6 md:sticky md:top-0 md:h-dvh">
         <div className="mb-6 flex items-center gap-3 px-2">
@@ -98,12 +98,12 @@ export function Layout({
           <p className="font-semibold text-slate-700 dark:text-slate-200">
             Perfil: {settings.userName}
           </p>
-          <p className="mt-0.5">v1.0.0 · Offline</p>
+          <p className="mt-0.5">v1.1.0 · Offline</p>
         </div>
       </aside>
 
       {/* Main Column */}
-      <div className="flex min-h-dvh flex-1 flex-col">
+      <div className="flex min-h-dvh min-w-0 max-w-full flex-1 flex-col overflow-x-clip">
         {/* Mobile Header */}
         <header className="pt-safe sticky top-0 z-20 flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 pb-3 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-950/90 md:hidden">
           <div className="flex items-center gap-2.5">
@@ -125,7 +125,7 @@ export function Layout({
         </header>
 
         {/* Scrollable Content */}
-        <main className="mx-auto w-full max-w-4xl flex-1 px-4 pt-5 pb-24 md:px-8 md:py-8">
+        <main className="mx-auto w-full min-w-0 max-w-4xl flex-1 overflow-x-clip px-4 pt-5 pb-24 md:px-8 md:py-8">
           {children}
         </main>
 
