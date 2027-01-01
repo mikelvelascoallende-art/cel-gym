@@ -3,11 +3,14 @@ import {
   Check,
   Download,
   Dumbbell,
+  ExternalLink,
   FileSpreadsheet,
   Home,
   Moon,
+  RefreshCw,
   RotateCcw,
   Smartphone,
+  Sparkles,
   Sun,
   Upload,
   Vibrate,
@@ -38,11 +41,15 @@ import {
 import { exportCsvFile } from '../utils/routineShare';
 import { exportSessionsToCsv, formatIsoDateLocal } from '../utils/stats';
 
+import { APP_VERSION, RELEASES_PAGE_URL } from '../utils/appVersion';
 import { getEnvTheme } from '../utils/theme';
+import { formatApkSize, type UpdateCheckState } from '../utils/updateChecker';
 
 interface SettingsPageProps {
   settings: UserSettings;
   sessions: WorkoutSession[];
+  updateState: UpdateCheckState;
+  onCheckUpdates: (force: boolean) => Promise<void>;
   onUpdateSettings: (patch: Partial<Omit<UserSettings, 'id'>>) => Promise<void>;
   onReloadAll: () => Promise<void>;
 }
@@ -50,6 +57,8 @@ interface SettingsPageProps {
 export function SettingsPage({
   settings,
   sessions,
+  updateState,
+  onCheckUpdates,
   onUpdateSettings,
   onReloadAll,
 }: SettingsPageProps) {
@@ -455,13 +464,130 @@ export function SettingsPage({
         </div>
       </section>
 
+      {/* App Updates */}
+      <section className="glass-card space-y-3 rounded-[24px] p-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-1.5 text-sm font-bold">
+              <Sparkles className={`h-4 w-4 ${theme.accentText}`} />
+              <span>Actualizaciones de Cel-gym</span>
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Versión instalada: <span className="font-mono font-bold">v{APP_VERSION}</span>
+              {updateState.checkedAt && (
+                <>
+                  {' '}
+                  · Comprobado{' '}
+                  {new Date(updateState.checkedAt).toLocaleTimeString('es-ES', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </>
+              )}
+            </p>
+          </div>
+
+          <span
+            className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+              updateState.status === 'update_available'
+                ? 'bg-amber-500/20 text-amber-700 ring-1 ring-amber-400/50 dark:text-amber-200'
+                : updateState.status === 'up_to_date'
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-slate-200/80 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300'
+            }`}
+          >
+            {updateState.status === 'checking'
+              ? 'Comprobando...'
+              : updateState.status === 'update_available' && updateState.latest
+                ? `Nueva v${updateState.latest.version}`
+                : updateState.status === 'up_to_date'
+                  ? 'Actualizada'
+                  : updateState.status === 'offline'
+                    ? 'Sin conexión'
+                    : updateState.status === 'error'
+                      ? 'Sin verificar'
+                      : 'Listo'}
+          </span>
+        </div>
+
+        {updateState.status === 'update_available' && updateState.latest && (
+          <div
+            className={`rounded-2xl border p-3 text-xs ${
+              theme.isHome
+                ? 'border-emerald-500/30 bg-emerald-500/10'
+                : 'border-rose-500/30 bg-rose-500/10'
+            }`}
+          >
+            <p className="font-bold">
+              Disponible Cel-gym v{updateState.latest.version}
+              {formatApkSize(updateState.latest.apkSizeBytes)
+                ? ` (${formatApkSize(updateState.latest.apkSizeBytes)})`
+                : ''}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+              Descarga e instala el nuevo APK encima del actual para actualizar conservando tus rutinas e historial.
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <a
+                href={updateState.latest.apkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold transition active:scale-95 ${theme.glassBtnClass}`}
+              >
+                <Download className="h-3.5 w-3.5" />
+                Descargar APK v{updateState.latest.version}
+              </a>
+              <a
+                href={updateState.latest.releaseUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="glass-btn-neutral inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition active:scale-95"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Notas de versión
+              </a>
+            </div>
+          </div>
+        )}
+
+        {updateState.status === 'error' && updateState.errorMessage && (
+          <p className="text-xs text-amber-600 dark:text-amber-300">
+            {updateState.errorMessage}
+          </p>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={updateState.status === 'checking'}
+            onClick={() => void onCheckUpdates(true)}
+            className="glass-btn-neutral inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold transition active:scale-95 disabled:opacity-60"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${updateState.status === 'checking' ? 'animate-spin' : ''}`}
+            />
+            Buscar actualizaciones
+          </button>
+
+          <a
+            href={RELEASES_PAGE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="glass-btn-neutral inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition active:scale-95"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            Todas las versiones
+          </a>
+        </div>
+      </section>
+
       {/* Diagnostics */}
       <section className="glass-card flex items-center justify-between rounded-full px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
         <span className="flex items-center gap-2">
           <Smartphone className="h-4 w-4" />
           Plataforma: {isNativeAndroid() ? 'Android APK (Capacitor)' : 'Navegador Web / PC'}
         </span>
-        <span className="font-mono font-bold">v1.2.2</span>
+        <span className="font-mono font-bold">v{APP_VERSION}</span>
       </section>
     </div>
   );

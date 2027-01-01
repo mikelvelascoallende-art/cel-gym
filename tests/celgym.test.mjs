@@ -235,3 +235,48 @@ test('Routine survey generator builds valid, equipment-compliant plans for Home,
     }
   }
 });
+
+test('Update checker: version sync with package.json, SemVer comparison and GitHub release parsing', async () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const verMod = await import('../src/utils/appVersion.ts');
+  const updMod = await import('../src/utils/updateChecker.ts');
+
+  assert.equal(verMod.APP_VERSION, pkg.version, 'APP_VERSION must match package.json version');
+
+  assert.equal(updMod.compareSemver('v1.3.0', '1.2.2'), 1);
+  assert.equal(updMod.compareSemver('1.10.0', '1.9.9'), 1);
+  assert.equal(updMod.compareSemver('v1.3.0', '1.3.0'), 0);
+  assert.equal(updMod.compareSemver('1.2.2', 'v1.3.0'), -1);
+  assert.equal(updMod.compareSemver('v1.3.1-b12', '1.3.0'), 1);
+
+  const parsed = updMod.parseGithubReleasePayload({
+    tag_name: 'v1.4.0',
+    name: 'Cel-gym v1.4.0',
+    html_url: 'https://github.com/mikelvelascoallende-art/cel-gym/releases/tag/v1.4.0',
+    published_at: '2027-01-02T10:00:00Z',
+    body: 'Nuevas mejoras',
+    assets: [
+      {
+        name: 'checksums.txt',
+        browser_download_url: 'https://github.com/mikelvelascoallende-art/cel-gym/releases/download/v1.4.0/checksums.txt',
+        size: 128,
+      },
+      {
+        name: 'Cel-gym-v1.4.0.apk',
+        browser_download_url: 'https://github.com/mikelvelascoallende-art/cel-gym/releases/download/v1.4.0/Cel-gym-v1.4.0.apk',
+        size: 10900000,
+      },
+    ],
+  });
+  assert.ok(parsed);
+  assert.equal(parsed.version, '1.4.0');
+  assert.equal(parsed.apkName, 'Cel-gym-v1.4.0.apk');
+  assert.ok(parsed.apkUrl.endsWith('.apk'));
+  assert.equal(updMod.formatApkSize(parsed.apkSizeBytes), '10.4 MB');
+
+  const evalUp = updMod.evaluateUpdateState(parsed, '2027-01-02T10:05:00Z', '1.3.0');
+  assert.equal(evalUp.status, 'update_available');
+
+  const evalSame = updMod.evaluateUpdateState(parsed, '2027-01-02T10:05:00Z', '1.4.0');
+  assert.equal(evalSame.status, 'up_to_date');
+});

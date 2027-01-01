@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { ActiveWorkoutView } from './components/ActiveWorkoutView';
 import { Layout, type TabId } from './components/Layout';
 import { RoutineWizardModal } from './components/RoutineWizardModal';
+import { UpdateBanner } from './components/UpdateBanner';
 import { WorkoutSummaryModal } from './components/WorkoutSummaryModal';
 import { mergeExercises } from './data/exercises';
 import {
@@ -39,12 +40,19 @@ import type {
   WorkoutExerciseLog,
   WorkoutSession,
 } from './types/models';
+import { APP_VERSION } from './utils/appVersion';
 import { syncNativeStatusBar, triggerHapticSuccess, triggerHapticTap } from './utils/native';
 import {
   detectAndMarkSessionPRs,
   type DetectedPR,
   getPreviousExercisePerformance,
 } from './utils/stats';
+import {
+  checkForAppUpdate,
+  dismissUpdateVersion,
+  getDismissedUpdateVersion,
+  type UpdateCheckState,
+} from './utils/updateChecker';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('today');
@@ -63,6 +71,32 @@ export function App() {
     prs: DetectedPR[];
   } | null>(null);
   const [showGlobalWizard, setShowGlobalWizard] = useState(false);
+  const [updateState, setUpdateState] = useState<UpdateCheckState>({
+    status: 'idle',
+    currentVersion: APP_VERSION,
+    latest: null,
+    checkedAt: null,
+  });
+  const [dismissedUpdateVer, setDismissedUpdateVer] = useState<string | null>(() =>
+    getDismissedUpdateVersion(),
+  );
+
+  const runUpdateCheck = useCallback(async (force: boolean) => {
+    setUpdateState((prev) => ({ ...prev, status: 'checking', errorMessage: null }));
+    const result = await checkForAppUpdate({ force });
+    setUpdateState(result);
+  }, []);
+
+  useEffect(() => {
+    void runUpdateCheck(false);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void runUpdateCheck(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [runUpdateCheck]);
 
   const allExercises = useMemo(
     () => mergeExercises(customExercises),
@@ -323,6 +357,13 @@ export function App() {
     );
   }
 
+  const hasUpdateAvailable =
+    updateState.status === 'update_available' && updateState.latest != null;
+  const showUpdateBanner =
+    hasUpdateAvailable &&
+    updateState.latest != null &&
+    dismissedUpdateVer !== updateState.latest.version;
+
   return (
     <Layout
       activeTab={activeTab}
@@ -332,7 +373,20 @@ export function App() {
       }}
       settings={settings}
       onEnvironmentChange={(env) => void handleEnvironmentChange(env)}
+      hasUpdateAvailable={hasUpdateAvailable}
     >
+      {showUpdateBanner && updateState.latest && (
+        <UpdateBanner
+          currentVersion={updateState.currentVersion}
+          release={updateState.latest}
+          environment={settings.activeEnvironment}
+          onDismiss={() => {
+            if (!updateState.latest) return;
+            dismissUpdateVersion(updateState.latest.version);
+            setDismissedUpdateVer(updateState.latest.version);
+          }}
+        />
+      )}
       {activeTab === 'today' && (
         <TodayPage
           settings={settings}
@@ -416,6 +470,8 @@ export function App() {
         <SettingsPage
           settings={settings}
           sessions={sessions}
+          updateState={updateState}
+          onCheckUpdates={runUpdateCheck}
           onUpdateSettings={handleUpdateSettings}
           onReloadAll={loadAppState}
         />

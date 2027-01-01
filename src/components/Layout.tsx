@@ -9,6 +9,7 @@ import {
   Settings,
 } from 'lucide-react';
 import type { EnvironmentType, UserSettings } from '../types/models';
+import { APP_VERSION } from '../utils/appVersion';
 import { getEnvTheme } from '../utils/theme';
 
 export type TabId = 'today' | 'routines' | 'exercises' | 'progress' | 'settings';
@@ -32,6 +33,7 @@ interface LayoutProps {
   onTabChange: (tab: TabId) => void;
   settings: UserSettings;
   onEnvironmentChange: (env: EnvironmentType) => void;
+  hasUpdateAvailable?: boolean;
   children: ReactNode;
 }
 
@@ -40,6 +42,7 @@ export function Layout({
   onTabChange,
   settings,
   onEnvironmentChange,
+  hasUpdateAvailable = false,
   children,
 }: LayoutProps) {
   const theme = getEnvTheme(settings.activeEnvironment);
@@ -89,7 +92,13 @@ export function Layout({
                 }`}
               >
                 <Icon className="h-4 w-4" strokeWidth={active ? 2.4 : 1.9} />
-                <span>{item.label}</span>
+                <span className="flex-1 text-left">{item.label}</span>
+                {item.id === 'settings' && hasUpdateAvailable && (
+                  <span
+                    title="Nueva versión disponible"
+                    className="h-2 w-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/60"
+                  />
+                )}
               </button>
             );
           })}
@@ -99,7 +108,7 @@ export function Layout({
           <p className="font-semibold text-slate-800 dark:text-slate-200">
             {settings.userName}
           </p>
-          <p className="mt-0.5 text-[11px]">v1.2.2 · Liquid Glass</p>
+          <p className="mt-0.5 text-[11px]">v{APP_VERSION} · Liquid Glass</p>
         </div>
       </aside>
 
@@ -147,10 +156,18 @@ export function Layout({
                       : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
                 >
-                  <Icon
-                    className={`h-[18px] w-[18px] transition-transform ${active ? 'scale-105' : ''}`}
-                    strokeWidth={active ? 2.4 : 1.9}
-                  />
+                  <span className="relative inline-flex">
+                    <Icon
+                      className={`h-[18px] w-[18px] transition-transform ${active ? 'scale-105' : ''}`}
+                      strokeWidth={active ? 2.4 : 1.9}
+                    />
+                    {item.id === 'settings' && hasUpdateAvailable && (
+                      <span
+                        aria-label="Nueva versión disponible"
+                        className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-white dark:ring-[#1c212e]"
+                      />
+                    )}
+                  </span>
                   <span className="leading-none">{item.label}</span>
                 </button>
               );
