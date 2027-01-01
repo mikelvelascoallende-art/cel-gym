@@ -99,7 +99,7 @@ export function Layout({
           <p className="font-semibold text-slate-800 dark:text-slate-200">
             {settings.userName}
           </p>
-          <p className="mt-0.5 text-[11px]">v1.2.1 · Liquid Glass</p>
+          <p className="mt-0.5 text-[11px]">v1.2.2 · Liquid Glass</p>
         </div>
       </aside>
 

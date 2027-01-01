@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   Activity,
+  ArrowLeftRight,
   Award,
   Calendar,
   ChevronDown,
@@ -12,7 +13,7 @@ import {
   Plus,
   Scale,
   Trash2,
-  TrendingUp,
+  X,
 } from 'lucide-react';
 import {
   Area,
@@ -23,7 +24,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { MuscleMapSVG } from '../components/MuscleMapSVG';
+import {
+  MuscleMapSVG,
+  TRACKABLE_MUSCLE_GROUPS,
+  type BodyFigureGender,
+} from '../components/MuscleMapSVG';
 import { MUSCLE_LABELS } from '../data/equipment';
 import type {
   BodyMetricEntry,
@@ -37,6 +42,7 @@ import { getEnvTheme } from '../utils/theme';
 import {
   computeExerciseHistory,
   computeHeatmapDays,
+  computeMuscleRecencyDays,
   computeSessionCompletedSets,
   computeSessionVolume,
   computeWeeklyMuscleSets,
@@ -44,6 +50,7 @@ import {
   exportSessionsToCsv,
   formatDurationCompact,
   formatIsoDateLocal,
+  formatRecencyShort,
   formatSetSummary,
 } from '../utils/stats';
 
@@ -59,6 +66,15 @@ interface ProgressPageProps {
 
 type ProgressSubTab = 'overview' | 'exercises' | 'history' | 'body';
 type MetricChartKey = 'maxWeight' | 'estimated1RM' | 'volume' | 'maxReps' | 'maxDurationSec';
+type MuscleCardView = 'heatmap' | 'recency' | 'unworked';
+
+function loadSavedFigure(): BodyFigureGender {
+  try {
+    return window.localStorage.getItem('celgym_body_figure') === 'female' ? 'female' : 'male';
+  } catch {
+    return 'male';
+  }
+}
 
 export function ProgressPage({
   settings,
@@ -71,6 +87,9 @@ export function ProgressPage({
 }: ProgressPageProps) {
   const [subTab, setSubTab] = useState<ProgressSubTab>('overview');
   const [selectedHeatmapDate, setSelectedHeatmapDate] = useState<string | null>(null);
+  const [muscleCardView, setMuscleCardView] = useState<MuscleCardView>('heatmap');
+  const [bodyFigure, setBodyFigure] = useState<BodyFigureGender>(loadSavedFigure);
+  const [inspectedMuscle, setInspectedMuscle] = useState<MuscleGroup | null>(null);
   const [historyEnvFilter, setHistoryEnvFilter] = useState<'all' | 'gym' | 'home'>('all');
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
   const [csvNotice, setCsvNotice] = useState<string | null>(null);
@@ -121,11 +140,33 @@ export function ProgressPage({
     [completedSessions, exercisesById],
   );
 
+  const muscleRecency = useMemo(
+    () => computeMuscleRecencyDays(completedSessions, exercisesById, 7),
+    [completedSessions, exercisesById],
+  );
+
   const sortedMuscleBars = useMemo(() => {
     return (Object.entries(weeklyMuscles) as [MuscleGroup, number][])
-      .filter(([, sets]) => sets > 0)
+      .filter(([muscle, sets]) => sets > 0 && muscle !== 'full_body')
       .sort((a, b) => b[1] - a[1]);
   }, [weeklyMuscles]);
+
+  const unworkedMuscles = useMemo(
+    () => TRACKABLE_MUSCLE_GROUPS.filter((m) => (weeklyMuscles[m] ?? 0) <= 0),
+    [weeklyMuscles],
+  );
+
+  const toggleBodyFigure = () => {
+    setBodyFigure((prev) => {
+      const next: BodyFigureGender = prev === 'male' ? 'female' : 'male';
+      try {
+        window.localStorage.setItem('celgym_body_figure', next);
+      } catch {
+        // Ignore storage errors in restricted WebViews
+      }
+      return next;
+    });
+  };
 
   // Trained exercises ordered by session frequency
   const trainedExercises = useMemo(() => {
@@ -358,60 +399,184 @@ export function ProgressPage({
             )}
           </section>
 
-          {/* Weekly Muscle Heatmap + Bars */}
-          <section className="glass-card rounded-[24px] p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-bold">
-                <TrendingUp className={`h-4 w-4 ${theme.accentText}`} />
-                <span>Carga muscular semanal (últimos 7 días)</span>
-              </div>
-              <span className="text-[11px] text-slate-400">Series efectivas</span>
+          {/* Weekly Muscle Work Card (inspired by Tu Entrenamiento de Escalada) */}
+          <section className="glass-card rounded-[24px] p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[15px] font-extrabold tracking-tight sm:text-base">
+                Trabajo muscular · 7 días
+              </h3>
+
+              <button
+                type="button"
+                onClick={toggleBodyFigure}
+                title="Cambiar entre figura masculina y femenina"
+                className="glass-btn-neutral inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition active:scale-95"
+              >
+                <span>Figura</span>
+                <ArrowLeftRight className="h-3 w-3 opacity-80" />
+              </button>
+            </div>
+            <p className="mt-1 text-xs leading-snug text-slate-500 dark:text-slate-400">
+              {muscleCardView === 'heatmap'
+                ? 'Cuanto más intenso el color, más series en los últimos 7 días.'
+                : muscleCardView === 'recency'
+                  ? 'Naranja = hoy o ayer. Azul = hace 2 a 6 días.'
+                  : 'Zonas sin series efectivas acumuladas en los últimos 7 días.'}
+            </p>
+
+            {/* Mode Pills (SERIES · ÚLTIMA ACTIVIDAD · SIN TRABAJAR) */}
+            <div className="mt-3.5 flex flex-wrap gap-1.5">
+              {(
+                [
+                  ['heatmap', 'SERIES'],
+                  ['recency', 'ÚLTIMA ACTIVIDAD'],
+                  ['unworked', 'SIN TRABAJAR'],
+                ] as const
+              ).map(([viewId, label]) => {
+                const active = muscleCardView === viewId;
+                return (
+                  <button
+                    key={viewId}
+                    type="button"
+                    onClick={() => setMuscleCardView(viewId)}
+                    className={`rounded-full px-3 py-1.5 text-[11px] font-bold tracking-wide transition active:scale-95 ${
+                      active
+                        ? theme.pillActiveClass
+                        : 'border border-slate-200 bg-slate-100/70 text-slate-600 hover:text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="grid items-center gap-5 md:grid-cols-2">
-              <div className="rounded-2xl bg-slate-100/70 p-3 dark:bg-white/[0.04]">
-                <MuscleMapSVG
-                  mode="heatmap"
-                  muscleIntensity={weeklyMuscles}
-                  accentEnvironment={settings.activeEnvironment}
-                />
-              </div>
+            {/* Segmented Anatomical Body Map */}
+            <div className="mt-3">
+              <MuscleMapSVG
+                mode={muscleCardView}
+                muscleIntensity={weeklyMuscles}
+                muscleRecencyDays={muscleRecency}
+                selectedMuscle={inspectedMuscle}
+                accentEnvironment={settings.activeEnvironment}
+                gender={bodyFigure}
+                onSelectMuscle={(m) =>
+                  setInspectedMuscle((curr) => (curr === m ? null : m))
+                }
+              />
+            </div>
 
-              <div className="space-y-2.5">
-                {sortedMuscleBars.length === 0 ? (
-                  <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                    Completa tu primer entrenamiento para ver la distribución semanal de series por grupo muscular y detectar zonas poco trabajadas.
+            {/* Selected Muscle Inspector Chip */}
+            {inspectedMuscle && (
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-slate-100/80 px-3.5 py-2 text-xs dark:border-white/[0.09] dark:bg-white/[0.05]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold">{MUSCLE_LABELS[inspectedMuscle]}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${theme.badgeClass}`}>
+                    {weeklyMuscles[inspectedMuscle] ?? 0}{' '}
+                    {(weeklyMuscles[inspectedMuscle] ?? 0) === 1 ? 'serie' : 'series'}
+                  </span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {formatRecencyShort(muscleRecency[inspectedMuscle])}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInspectedMuscle(null)}
+                  aria-label="Cerrar detalle muscular"
+                  className="rounded-full p-1 text-slate-400 hover:bg-white/10 hover:text-slate-200"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            {/* Breakdown List (single-row horizontal bars like Tu Entrenamiento de Escalada) */}
+            <div className="ticket-divider mt-4 pt-3.5">
+              {muscleCardView === 'unworked' ? (
+                unworkedMuscles.length === 0 ? (
+                  <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    Has trabajado todos los grupos musculares principales en los últimos 7 días.
                   </p>
                 ) : (
-                  sortedMuscleBars.slice(0, 10).map(([muscle, sets]) => {
-                    const pct = Math.min(100, Math.round((sets / 16) * 100));
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      {unworkedMuscles.length} zonas pendientes esta semana
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {unworkedMuscles.map((muscle) => (
+                        <button
+                          key={muscle}
+                          type="button"
+                          onClick={() =>
+                            setInspectedMuscle((curr) => (curr === muscle ? null : muscle))
+                          }
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                            inspectedMuscle === muscle
+                              ? 'bg-amber-500/25 text-amber-700 ring-1 ring-amber-400/60 dark:text-amber-200'
+                              : 'bg-slate-200/70 text-slate-700 hover:bg-slate-300/70 dark:bg-white/[0.06] dark:text-slate-300 dark:hover:bg-white/[0.11]'
+                          }`}
+                        >
+                          {MUSCLE_LABELS[muscle]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )
+              ) : sortedMuscleBars.length === 0 ? (
+                <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  Completa tu primer entrenamiento para ver las series efectivas y la actividad reciente por grupo muscular.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {sortedMuscleBars.slice(0, 10).map(([muscle, sets]) => {
+                    const maxSets = Math.max(12, sortedMuscleBars[0]?.[1] ?? 12);
+                    const pct = Math.min(100, Math.round((sets / maxSets) * 100));
+                    const daysAgo = muscleRecency[muscle];
+                    const barColorClass =
+                      muscleCardView === 'recency'
+                        ? daysAgo !== undefined && daysAgo <= 1
+                          ? 'bg-[#f4a261]'
+                          : 'bg-[#7dd3fc]'
+                        : sets >= 15
+                          ? 'bg-amber-500'
+                          : sets >= 6
+                            ? theme.accentBg
+                            : theme.isHome
+                              ? 'bg-emerald-400'
+                              : 'bg-rose-400';
+
                     return (
-                      <div key={muscle} className="space-y-1">
-                        <div className="flex justify-between text-xs">
-                          <span className="font-medium">{MUSCLE_LABELS[muscle]}</span>
-                          <span className="font-bold tabular-nums">
-                            {sets} {sets === 1 ? 'serie' : 'series'}
-                          </span>
-                        </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                      <button
+                        key={muscle}
+                        type="button"
+                        onClick={() =>
+                          setInspectedMuscle((curr) => (curr === muscle ? null : muscle))
+                        }
+                        className={`flex w-full items-center gap-3 rounded-xl px-1.5 py-1 text-left transition ${
+                          inspectedMuscle === muscle
+                            ? 'bg-slate-200/60 dark:bg-white/[0.06]'
+                            : 'hover:bg-slate-200/40 dark:hover:bg-white/[0.04]'
+                        }`}
+                      >
+                        <span className="w-24 shrink-0 truncate text-xs font-semibold text-slate-700 dark:text-slate-200 sm:w-28">
+                          {MUSCLE_LABELS[muscle]}
+                        </span>
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-white/[0.08]">
                           <div
-                            className={`h-full rounded-full ${
-                              sets >= 15
-                                ? 'bg-amber-500'
-                                : sets >= 6
-                                  ? theme.accentBg
-                                  : theme.isHome
-                                    ? 'bg-emerald-300'
-                                    : 'bg-rose-300'
-                            }`}
-                            style={{ width: `${Math.max(6, pct)}%` }}
+                            className={`h-full rounded-full transition-all duration-300 ${barColorClass}`}
+                            style={{ width: `${Math.max(8, pct)}%` }}
                           />
                         </div>
-                      </div>
+                        <span className="shrink-0 text-right text-xs font-bold tabular-nums text-slate-700 dark:text-slate-200">
+                          {muscleCardView === 'recency'
+                            ? formatRecencyShort(daysAgo)
+                            : `${sets}`}
+                        </span>
+                      </button>
                     );
-                  })
-                )}
-              </div>
+                  })}
+                </div>
+              )}
             </div>
           </section>
         </div>

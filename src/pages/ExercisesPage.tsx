@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  ArrowLeftRight,
   ChevronRight,
   Dumbbell,
   Filter,
@@ -11,7 +12,7 @@ import {
 } from 'lucide-react';
 import { CustomExerciseModal } from '../components/CustomExerciseModal';
 import { ExerciseDetailModal } from '../components/ExerciseDetailModal';
-import { MuscleMapSVG } from '../components/MuscleMapSVG';
+import { MuscleMapSVG, type BodyFigureGender } from '../components/MuscleMapSVG';
 import { getEquipmentLabel, MUSCLE_LABELS } from '../data/equipment';
 import {
   getMuscleList,
@@ -43,6 +44,24 @@ export function ExercisesPage({
   const [onlyAvailableInEnv, setOnlyAvailableInEnv] = useState(true);
   const [onlyCustom, setOnlyCustom] = useState(false);
   const [showMuscleMap, setShowMuscleMap] = useState(false);
+  const [bodyFigure, setBodyFigure] = useState<BodyFigureGender>(() => {
+    try {
+      return window.localStorage.getItem('celgym_body_figure') === 'female' ? 'female' : 'male';
+    } catch {
+      return 'male';
+    }
+  });
+  const toggleBodyFigure = () => {
+    setBodyFigure((prev) => {
+      const next: BodyFigureGender = prev === 'male' ? 'female' : 'male';
+      try {
+        window.localStorage.setItem('celgym_body_figure', next);
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const [activeExercise, setActiveExercise] = useState<Exercise | null>(null);
@@ -158,25 +177,39 @@ export function ExercisesPage({
       {/* Collapsible interactive Muscle Map filter */}
       {showMuscleMap && (
         <div className="glass-card rounded-[24px] p-4">
-          <div className="mb-2 flex items-center justify-between">
-            <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
-              Pulsa un grupo muscular para filtrar
-            </p>
-            {selectedMuscle && (
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-extrabold">Mapa muscular</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Toca una zona para ver ejercicios
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {selectedMuscle && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedMuscle(null)}
+                  className="glass-btn-neutral inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold"
+                >
+                  <X className="h-3 w-3" />
+                  {MUSCLE_LABELS[selectedMuscle]}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setSelectedMuscle(null)}
-                className="glass-btn-neutral inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold"
+                onClick={toggleBodyFigure}
+                className="glass-btn-neutral inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition active:scale-95"
               >
-                <X className="h-3 w-3" />
-                {MUSCLE_LABELS[selectedMuscle]}
+                <span>Cambiar figura</span>
+                <ArrowLeftRight className="h-3 w-3 opacity-80" />
               </button>
-            )}
+            </div>
           </div>
           <MuscleMapSVG
             mode="filter"
             selectedMuscle={selectedMuscle}
             accentEnvironment={settings.activeEnvironment}
+            gender={bodyFigure}
             onSelectMuscle={(m) => {
               setSelectedMuscle((curr) => (curr === m ? null : m));
               setVisibleCount(PAGE_SIZE);

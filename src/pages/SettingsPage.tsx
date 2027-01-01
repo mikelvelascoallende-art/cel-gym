@@ -461,7 +461,7 @@ export function SettingsPage({
           <Smartphone className="h-4 w-4" />
           Plataforma: {isNativeAndroid() ? 'Android APK (Capacitor)' : 'Navegador Web / PC'}
         </span>
-        <span className="font-mono font-bold">v1.2.1</span>
+        <span className="font-mono font-bold">v1.2.2</span>
       </section>
     </div>
   );

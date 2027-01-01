@@ -154,6 +154,20 @@ test('Stats engine: 1RM Epley, PR detection, weekly streak, muscle sets, rotatio
   assert.equal(muscles.triceps, 0.5);
   assert.equal(muscles.core, 1);
 
+  // Muscle recency (days elapsed within 7 days: Dec 29 vs Dec 31 = 2 days ago)
+  const recency = stats.computeMuscleRecencyDays(
+    [...prior, sessionWithPRs],
+    exercisesById,
+    7,
+    new Date('2026-12-31T12:00:00.000Z'),
+  );
+  assert.equal(recency.chest, 2);
+  assert.equal(recency.core, 2);
+  assert.equal(recency.quads, undefined);
+  assert.equal(stats.formatRecencyShort(0), 'Hoy');
+  assert.equal(stats.formatRecencyShort(1), 'Ayer');
+  assert.equal(stats.formatRecencyShort(3), 'Hace 3 d');
+
   // Rotation suggestion
   const routines = [
     { id: 'tpl-gym-torso-a', name: 'Torso A', environment: 'gym', rotationOrder: 1, exercises: [], createdAt: '', updatedAt: '' },

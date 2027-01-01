@@ -320,6 +320,52 @@ export function computeWeeklyMuscleSets(
   return totals;
 }
 
+/**
+ * Returns the minimum number of calendar days elapsed since each muscle group
+ * was trained within the last `daysBack` days (0 = today, 1 = yesterday, 2..6 = 2-6 days ago).
+ */
+export function computeMuscleRecencyDays(
+  sessions: WorkoutSession[],
+  exercisesById: Map<string, Exercise>,
+  daysBack = 7,
+  now = new Date(),
+): Partial<Record<MuscleGroup, number>> {
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const msPerDay = 24 * 60 * 60 * 1000;
+  const recency: Partial<Record<MuscleGroup, number>> = {};
+
+  for (const s of sessions) {
+    if (!s.finishedAt) continue;
+    const dt = new Date(s.startedAt);
+    const sessionMidnight = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
+    const daysAgo = Math.max(0, Math.round((todayMidnight - sessionMidnight) / msPerDay));
+    if (daysAgo >= daysBack) continue;
+
+    for (const exLog of s.exercises) {
+      const meta = exercisesById.get(exLog.exerciseId);
+      if (!meta) continue;
+      const hasWorkingSet = exLog.sets.some((st) => st.completed && st.type !== 'warmup');
+      if (!hasWorkingSet) continue;
+
+      for (const m of [...meta.primaryMuscles, ...meta.secondaryMuscles]) {
+        const prev = recency[m];
+        if (prev === undefined || daysAgo < prev) {
+          recency[m] = daysAgo;
+        }
+      }
+    }
+  }
+
+  return recency;
+}
+
+export function formatRecencyShort(daysAgo: number | undefined): string {
+  if (daysAgo === undefined) return 'Sin entrenar';
+  if (daysAgo <= 0) return 'Hoy';
+  if (daysAgo === 1) return 'Ayer';
+  return `Hace ${daysAgo} d`;
+}
+
 export interface ExerciseHistoryPoint {
   date: string;
   label: string;

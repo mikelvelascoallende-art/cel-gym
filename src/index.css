@@ -6,10 +6,16 @@
   :root {
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --muscle-struct: #cbd5e1;
+    --muscle-unworked: #94a3b8;
+    --muscle-dim: #cbd5e1;
   }
 
   html.dark {
     color-scheme: dark;
+    --muscle-struct: #2c333d;
+    --muscle-unworked: #46505e;
+    --muscle-dim: #2b323b;
   }
 
   html,
@@ -228,4 +234,46 @@
 
 .dark .ticket-divider {
   border-top: 1px dashed rgba(255, 255, 255, 0.14);
+}
+
+/* Segmented anatomical muscle map (inspired by Tu Entrenamiento de Escalada) */
+.cel-anatomy-map svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.cel-anatomy-map path {
+  transition: fill 180ms ease, filter 150ms ease, opacity 150ms ease;
+}
+
+.cel-anatomy-map.is-interactive path:hover {
+  filter: brightness(1.14);
+}
+
+.cel-anatomy-map path#head,
+.cel-anatomy-map path#hair,
+.cel-anatomy-map path#neck,
+.cel-anatomy-map path#hands,
+.cel-anatomy-map path#knees,
+.cel-anatomy-map path#ankles,
+.cel-anatomy-map path#feet {
+  cursor: default !important;
+  pointer-events: none;
+}
+
+.cel-anatomy-stage-home {
+  background: radial-gradient(
+    ellipse 72% 62% at 50% 48%,
+    rgba(16, 185, 129, 0.1),
+    transparent 74%
+  );
+}
+
+.cel-anatomy-stage-gym {
+  background: radial-gradient(
+    ellipse 72% 62% at 50% 48%,
+    rgba(244, 63, 94, 0.1),
+    transparent 74%
+  );
 }
