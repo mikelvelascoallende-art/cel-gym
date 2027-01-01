@@ -501,8 +501,8 @@ export function RoutineWizardModal({
                       <span
                         className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold ${
                           rt.environment === 'home'
-                            ? 'bg-sky-500/15 text-sky-600 dark:text-sky-300'
-                            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
                         }`}
                       >
                         {rt.environment === 'home' ? 'Casa' : 'Gimnasio'}

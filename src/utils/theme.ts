@@ -24,13 +24,13 @@ export function getEnvTheme(env: EnvironmentType): EnvTheme {
       heroCardClass: 'hero-card-home',
       bgClass: 'cel-bg-home',
       pillActiveClass:
-        'bg-sky-500/25 text-sky-700 ring-1 ring-sky-400/50 dark:bg-sky-400/22 dark:text-sky-200 dark:ring-sky-300/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.28)]',
-      badgeClass: 'bg-sky-500/18 text-sky-700 ring-1 ring-sky-500/30 dark:text-sky-300',
-      accentText: 'text-sky-600 dark:text-sky-400',
-      accentBg: 'bg-sky-500',
-      accentHex: '#38bdf8',
-      ringAccent: 'focus:border-sky-500',
-      sliderAccent: 'accent-sky-500',
+        'bg-emerald-500/25 text-emerald-700 ring-1 ring-emerald-400/50 dark:bg-emerald-400/22 dark:text-emerald-200 dark:ring-emerald-300/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.28)]',
+      badgeClass: 'bg-emerald-500/18 text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300',
+      accentText: 'text-emerald-600 dark:text-emerald-400',
+      accentBg: 'bg-emerald-500',
+      accentHex: '#10b981',
+      ringAccent: 'focus:border-emerald-500',
+      sliderAccent: 'accent-emerald-500',
     };
   }
 

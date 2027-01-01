@@ -87,8 +87,8 @@ export function ExercisePickerModal({
               className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${
                 onlyAvailable
                   ? activeEnvironment === 'home'
-                    ? 'border-sky-500/40 bg-sky-500/15 text-sky-600 dark:text-sky-300'
-                    : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                    : 'border-rose-500/40 bg-rose-500/15 text-rose-600 dark:text-rose-300'
                   : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-900'
               }`}
             >

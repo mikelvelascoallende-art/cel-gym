@@ -387,7 +387,7 @@ export function SettingsPage({
                   className={`flex h-5 w-5 items-center justify-center rounded-full border ${
                     active
                       ? equipmentTab === 'home'
-                        ? 'border-sky-400 bg-sky-500 text-white'
+                        ? 'border-emerald-400 bg-emerald-500 text-white'
                         : 'border-rose-400 bg-rose-500 text-white'
                       : 'border-slate-300 dark:border-slate-600'
                   }`}
@@ -461,7 +461,7 @@ export function SettingsPage({
           <Smartphone className="h-4 w-4" />
           Plataforma: {isNativeAndroid() ? 'Android APK (Capacitor)' : 'Navegador Web / PC'}
         </span>
-        <span className="font-mono font-bold">v1.2.0</span>
+        <span className="font-mono font-bold">v1.2.1</span>
       </section>
     </div>
   );

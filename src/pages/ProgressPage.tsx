@@ -262,9 +262,27 @@ export function ProgressPage({
         <div className="space-y-5">
           {/* KPIs */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile icon={Calendar} label="Sesiones" value={String(completedSessions.length)} />
-            <StatTile icon={Flame} label="Racha semanal" value={`${kpis.streak} sem`} />
-            <StatTile icon={Award} label="Récords (PR)" value={String(kpis.totalPRs)} />
+            <StatTile
+              icon={Calendar}
+              label="Sesiones"
+              value={String(completedSessions.length)}
+              accentClass={theme.accentText}
+              badgeClass={theme.badgeClass}
+            />
+            <StatTile
+              icon={Flame}
+              label="Racha semanal"
+              value={`${kpis.streak} sem`}
+              accentClass={theme.accentText}
+              badgeClass={theme.badgeClass}
+            />
+            <StatTile
+              icon={Award}
+              label="Récords (PR)"
+              value={String(kpis.totalPRs)}
+              accentClass={theme.accentText}
+              badgeClass={theme.badgeClass}
+            />
             <StatTile
               icon={Dumbbell}
               label="Volumen total"
@@ -273,6 +291,8 @@ export function ProgressPage({
                   ? `${(kpis.totalVolume / 1000).toFixed(1)} t`
                   : `${kpis.totalVolume} kg`
               }
+              accentClass={theme.accentText}
+              badgeClass={theme.badgeClass}
             />
           </div>
 
@@ -286,7 +306,7 @@ export function ProgressPage({
               <span className="text-[11px] text-slate-400">Pulsa un día</span>
             </div>
 
-            <div className="overflow-x-auto pb-1">
+            <div className="no-scrollbar overflow-x-auto pb-1">
               <div
                 className="grid grid-flow-col grid-rows-7 gap-1"
                 style={{ width: 'max-content' }}
@@ -303,11 +323,13 @@ export function ProgressPage({
                       }
                       className={`h-3.5 w-3.5 rounded-[3px] transition ${
                         day.count === 0
-                          ? 'bg-slate-200 dark:bg-slate-800'
+                          ? 'bg-slate-200 dark:bg-white/[0.08]'
                           : day.count === 1
-                            ? 'bg-emerald-500'
-                            : 'bg-emerald-300'
-                      } ${active ? 'ring-2 ring-sky-400 ring-offset-1 dark:ring-offset-slate-950' : ''}`}
+                            ? theme.accentBg
+                            : theme.isHome
+                              ? 'bg-emerald-300'
+                              : 'bg-rose-300'
+                      } ${active ? 'ring-2 ring-white ring-offset-1 dark:ring-offset-[#141720]' : ''}`}
                     />
                   );
                 })}
@@ -348,7 +370,11 @@ export function ProgressPage({
 
             <div className="grid items-center gap-5 md:grid-cols-2">
               <div className="rounded-2xl bg-slate-100/70 p-3 dark:bg-white/[0.04]">
-                <MuscleMapSVG mode="heatmap" muscleIntensity={weeklyMuscles} />
+                <MuscleMapSVG
+                  mode="heatmap"
+                  muscleIntensity={weeklyMuscles}
+                  accentEnvironment={settings.activeEnvironment}
+                />
               </div>
 
               <div className="space-y-2.5">
@@ -363,7 +389,9 @@ export function ProgressPage({
                       <div key={muscle} className="space-y-1">
                         <div className="flex justify-between text-xs">
                           <span className="font-medium">{MUSCLE_LABELS[muscle]}</span>
-                          <span className="font-bold tabular-nums">{sets} series</span>
+                          <span className="font-bold tabular-nums">
+                            {sets} {sets === 1 ? 'serie' : 'series'}
+                          </span>
                         </div>
                         <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                           <div
@@ -371,8 +399,10 @@ export function ProgressPage({
                               sets >= 15
                                 ? 'bg-amber-500'
                                 : sets >= 6
-                                  ? 'bg-emerald-500'
-                                  : 'bg-sky-500'
+                                  ? theme.accentBg
+                                  : theme.isHome
+                                    ? 'bg-emerald-300'
+                                    : 'bg-rose-300'
                             }`}
                             style={{ width: `${Math.max(6, pct)}%` }}
                           />
@@ -570,8 +600,8 @@ export function ProgressPage({
                           <span
                             className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
                               s.environment === 'home'
-                                ? 'bg-sky-500/15 text-sky-600 dark:text-sky-300'
-                                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
                             }`}
                           >
                             {s.environment === 'home' ? 'Casa' : 'Gimnasio'}
@@ -675,7 +705,7 @@ export function ProgressPage({
             className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/90 dark:bg-slate-900/70"
           >
             <div className="flex items-center gap-2 text-sm font-bold">
-              <Scale className="h-4 w-4 text-sky-500" />
+              <Scale className={`h-4 w-4 ${theme.accentText}`} />
               <span>Registrar peso / medidas corporales (opcional)</span>
             </div>
 
@@ -768,18 +798,18 @@ export function ProgressPage({
                   >
                     <defs>
                       <linearGradient id="weightArea" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.35} />
-                        <stop offset="95%" stopColor="#38bdf8" stopOpacity={0} />
+                        <stop offset="5%" stopColor={theme.accentHex} stopOpacity={0.38} />
+                        <stop offset="95%" stopColor={theme.accentHex} stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.15} />
+                    <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.14} />
                     <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                     <YAxis domain={['auto', 'auto']} tick={{ fontSize: 11 }} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#0f172a',
-                        borderColor: '#1e293b',
-                        borderRadius: '12px',
+                        backgroundColor: '#1a1f2e',
+                        borderColor: 'rgba(255,255,255,0.12)',
+                        borderRadius: '14px',
                         fontSize: '12px',
                         color: '#f8fafc',
                       }}
@@ -787,7 +817,7 @@ export function ProgressPage({
                     <Area
                       type="monotone"
                       dataKey="weightKg"
-                      stroke="#38bdf8"
+                      stroke={theme.accentHex}
                       strokeWidth={2.5}
                       fill="url(#weightArea)"
                     />
@@ -807,7 +837,7 @@ export function ProgressPage({
                   <div className="flex flex-wrap items-center gap-2 tabular-nums">
                     <span className="font-bold">{m.date}</span>
                     {m.weightKg != null && (
-                      <span className="rounded bg-sky-500/15 px-2 py-0.5 font-semibold text-sky-600 dark:text-sky-300">
+                      <span className={`rounded px-2 py-0.5 font-semibold ${theme.badgeClass}`}>
                         {m.weightKg} kg
                       </span>
                     )}
@@ -840,15 +870,21 @@ function StatTile({
   icon: Icon,
   label,
   value,
+  accentClass,
+  badgeClass,
 }: {
   icon: typeof Calendar;
   label: string;
   value: string;
+  accentClass: string;
+  badgeClass: string;
 }) {
   return (
     <div className="glass-card rounded-[22px] p-4">
-      <Icon className="h-4 w-4 text-rose-400" />
-      <p className="mt-2 text-2xl font-extrabold tabular-nums">{value}</p>
+      <div className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${badgeClass}`}>
+        <Icon className={`h-4 w-4 ${accentClass}`} />
+      </div>
+      <p className="mt-2.5 text-2xl font-extrabold tabular-nums">{value}</p>
       <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
     </div>
   );

@@ -176,6 +176,7 @@ export function ExercisesPage({
           <MuscleMapSVG
             mode="filter"
             selectedMuscle={selectedMuscle}
+            accentEnvironment={settings.activeEnvironment}
             onSelectMuscle={(m) => {
               setSelectedMuscle((curr) => (curr === m ? null : m));
               setVisibleCount(PAGE_SIZE);

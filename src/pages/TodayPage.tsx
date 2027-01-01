@@ -291,7 +291,7 @@ export function TodayPage({
                   : d.isToday
                     ? `border-2 ${
                         theme.isHome
-                          ? 'border-sky-400/70 bg-sky-500/15 text-sky-600 dark:text-sky-300'
+                          ? 'border-emerald-400/70 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
                           : 'border-rose-400/70 bg-rose-500/15 text-rose-600 dark:text-rose-300'
                       }`
                     : 'bg-slate-200/70 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400'

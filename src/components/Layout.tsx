@@ -99,7 +99,7 @@ export function Layout({
           <p className="font-semibold text-slate-800 dark:text-slate-200">
             {settings.userName}
           </p>
-          <p className="mt-0.5 text-[11px]">v1.2.0 · Liquid Glass</p>
+          <p className="mt-0.5 text-[11px]">v1.2.1 · Liquid Glass</p>
         </div>
       </aside>
 
@@ -169,7 +169,7 @@ function BrandMark({ isHome, small }: { isHome: boolean; small?: boolean }) {
         small ? 'h-9 w-9' : 'h-10 w-10'
       } ${
         isHome
-          ? 'bg-gradient-to-br from-sky-400 to-blue-600 shadow-blue-500/30'
+          ? 'bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-emerald-500/30'
           : 'bg-gradient-to-br from-rose-500 to-rose-700 shadow-rose-500/30'
       }`}
     >
